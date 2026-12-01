@@ -5523,7 +5523,7 @@
   function renderDisponibilidade(m){
     if(!DSP.data) DSP.data=somaDias(hojeISO(),1);
     cab(dataLonga(DSP.data),'<button class="btn sec" aria-label="Dia anterior" onclick="DSP.data=somaDias(DSP.data,-1);renderDisponibilidade(document.getElementById(\'mainConteudo\'))">‹</button><input type="date" value="'+DSP.data+'" onchange="DSP.data=this.value;renderDisponibilidade(document.getElementById(\'mainConteudo\'))"><button class="btn sec" aria-label="Próximo dia" onclick="DSP.data=somaDias(DSP.data,1);renderDisponibilidade(document.getElementById(\'mainConteudo\'))">›</button>'
-      +'<button class="btn sec" onclick="DSP.form=\'servico\';desenharDisp()">Bloquear para serviço</button><button class="btn sec" onclick="DSP.form=\'naoConvidar\';desenharDisp()">Não convidar</button>');
+      +'<button class="btn sec" onclick="DSP.form=\'servico\';desenharDisp()">Bloquear para serviço</button><button class="btn sec" onclick="DSP.form=\'naoConvidar\';desenharDisp()">Não convidar</button><button class="btn sec" onclick="abrirEspeciais()" title="Libera no app dos guias datas além dos 14 dias (ex.: Natal e Ano Novo)">🎄 Datas especiais</button>');
     m.innerHTML='<div id="dspForm"></div><div id="dspConteudo"><div class="card" style="color:var(--muted)">Carregando a disponibilidade do app dos guias...</div></div><datalist id="dspGuias"></datalist>';
     carregarDisp();
   }
@@ -5650,6 +5650,28 @@
       +'<span style="margin-left:auto;display:flex;gap:6px"><button class="btn mini sec" onclick="editarInternoDisp(\''+x.id+'\')">Editar</button><button class="btn mini danger" onclick="removerInternoDisp(\''+x.id+'\')">Remover</button></span></div>').join("")+'</div>';
     box.innerHTML=h;
   }
+  // ---- datas especiais: os guias já podem marcar no app (além dos 14 dias de sempre) ----
+  const ESP={lista:[]};
+  function espFundo(){ let f=document.getElementById("espFundo"); if(!f){ f=document.createElement("div"); f.id="espFundo"; f.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto;"; f.onclick=(e)=>{ if(e.target===f) f.remove(); }; document.body.appendChild(f); } return f; }
+  async function abrirEspeciais(){
+    espFundo().innerHTML='<div class="card" style="max-width:560px;width:100%;margin:0;color:var(--muted)">Carregando...</div>';
+    try{ const j=await chamarDisp("dispEspeciais",{}); ESP.lista=(j.especiais||[]).filter(x=>x.data>=hojeISO()); espDesenhar(); }catch(e){ espFundo().innerHTML='<div class="card" style="max-width:560px;width:100%;margin:0;color:var(--alerta)">'+esc(e.message)+'</div>'; }
+  }
+  function espDesenhar(){
+    const inp='style="height:44px;border:1px solid #cfdcd8;border-radius:12px;padding:0 12px;font-family:inherit;font-size:.92rem"';
+    const l=ESP.lista.slice().sort((a,b)=>a.data.localeCompare(b.data));
+    espFundo().innerHTML='<div class="card" style="max-width:560px;width:100%;margin:0"><h3 style="margin-bottom:4px">🎄 Datas especiais</h3><p style="font-size:.84rem;color:var(--muted);margin-bottom:14px">No app, os guias marcam os próximos 14 dias. As datas daqui aparecem também, no fim da lista, para eles já informarem com antecedência. Para ver quem marcou, navegue até o dia aqui na Disponibilidade.</p>'
+      +(l.length?l.map(x=>'<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><b style="width:90px">'+dataBR(x.data)+'</b><span style="flex:1">'+esc(x.rotulo||"")+'</span><button class="btn mini sec" onclick="DSP.data=\''+x.data+'\';document.getElementById(\'espFundo\').remove();renderDisponibilidade(document.getElementById(\'mainConteudo\'))">Ver</button><button class="btn mini danger" onclick="ESP.lista=ESP.lista.filter(y=>y.data!==\''+x.data+'\');espDesenhar()">✕</button></div>').join(""):'<p style="font-size:.86rem;color:var(--muted)">Nenhuma data liberada.</p>')
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><input type="date" id="espData" min="'+hojeISO()+'" '+inp+'><input id="espRot" placeholder="ex.: Véspera de Natal" '+inp+'><button class="btn sec mini" onclick="espAdd()">+ Incluir</button><button class="btn sec mini" onclick="espNatal()">Natal e Ano Novo</button></div>'
+      +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn sec" onclick="document.getElementById(\'espFundo\').remove()">Cancelar</button><button class="btn" onclick="espSalvar()">Salvar e liberar no app</button></div></div>';
+  }
+  function espAdd(){ const d=(document.getElementById("espData")||{}).value, r=((document.getElementById("espRot")||{}).value||"").trim(); if(!d){ alert("Escolha a data."); return; }
+    ESP.lista=ESP.lista.filter(x=>x.data!==d); ESP.lista.push({data:d,rotulo:r}); espDesenhar(); }
+  function espNatal(){ const h=hojeISO(), a=+h.slice(0,4), ano=h.slice(5,7)==="01"&&+h.slice(8)>1?a:a;
+    [[ano+"-12-24","Véspera de Natal"],[ano+"-12-25","Natal"],[ano+"-12-31","Véspera de Ano Novo"],[(ano+1)+"-01-01","Ano Novo"]].forEach(([d,r])=>{ if(d>=h&&!ESP.lista.some(x=>x.data===d)) ESP.lista.push({data:d,rotulo:r}); }); espDesenhar(); }
+  async function espSalvar(){ try{ await chamarDisp("dispEspeciais",{especiais:ESP.lista}); }catch(e){ alert(e.message); return; }
+    document.getElementById("espFundo").remove(); alert("✅ Liberado! Os guias já veem "+(ESP.lista.length?ESP.lista.map(x=>dataBR(x.data).slice(0,5)).join(", "):"nenhuma data especial")+" na aba Disponibilidade do app."); }
+
   // formulário de bloqueio / não convidar: vários guias de uma vez (evento) e dias separados (ex.: 07, 09 e 11)
   function htmlFormDisp(){
     const sv=DSP.form==="servico", lb='display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:700;color:var(--muted)', inp='style="height:44px;border:1px solid #cfdcd8;border-radius:12px;padding:0 12px;font-family:inherit;font-size:.92rem"';

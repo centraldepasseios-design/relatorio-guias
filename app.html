@@ -250,15 +250,20 @@ async function abrirPdf(){
 // ================= DISPONIBILIDADE =================
 async function telaDisp(){
   const box=document.getElementById("conteudo"); box.innerHTML='<div class="esqueleto"></div><div class="esqueleto"></div>';
-  try{ const j=await api("dispVer",{}); if(!j.ok) throw new Error(j.erro); S.disp={}; j.itens.forEach(x=>S.disp[x.data]=x); desenharDisp(); }
+  try{ const j=await api("dispVer",{}); if(!j.ok) throw new Error(j.erro); S.disp={}; (j.itens||[]).forEach(x=>S.disp[x.data]=x); S.dispEsp=j.especiais||[]; desenharDisp(); }
   catch(e){ box.innerHTML='<div class="card erro">'+esc(e.message)+'</div>'; }
 }
 function desenharDisp(){
   const box=document.getElementById("conteudo"); if(S.aba!=="disp") return;
   const C={disponivel:["Livre","#d4f0ec","#0b6e5f"],restricao:["Restrição","#fff0dd","#a3501a"],indisponivel:["Indisponível","#fde2dc","#a3271a"]};
-  let h='<div class="card" style="background:var(--claro);box-shadow:none"><b>Restrição para amanhã: avise até as 13h de hoje.</b><div class="peq muted">Se não marcar nada, você fica como livre.</div></div><div class="card" style="padding:4px 16px">';
-  for(let k=1;k<=14;k++){ const d=soma(hoje(),k), x=S.disp[d]||{status:"disponivel"}, dt=new Date(d+"T12:00:00"), c=C[x.status];
-    h+='<div style="padding:12px 0;border-top:'+(k>1?'1px solid var(--linha)':'none')+';display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:10px"><div style="width:44px;text-align:center"><div class="tag muted">'+SEM[dt.getDay()]+'</div><b style="font-size:19px">'+d.slice(8)+'</b></div><span class="chip" style="background:'+c[1]+';color:'+c[2]+'">'+c[0]+'</span>'+(x.obs?'<span class="peq muted" style="flex:1">'+esc(x.obs)+'</span>':'<span style="flex:1"></span>')+(x.foraDoPrazo?'<span class="chip" style="background:#fde2dc;color:#a3271a">fora do prazo</span>':'')+'</div>'
+  const ult=soma(hoje(),14), esp=(S.dispEsp||[]).filter(x=>x.data>ult);
+  let h='<div class="card" style="background:var(--claro);box-shadow:none"><b>Restrição para amanhã: avise até as 13h de hoje.</b><div class="peq muted">Se não marcar nada, você fica como livre.</div></div>';
+  if(esp.length) h+='<div class="card" style="background:#fff7e0;box-shadow:none;border:1px solid #f0d78a"><b>🎄 Datas especiais liberadas</b><div class="peq" style="color:#7a5a06">Já dá para marcar '+esp.map(x=>dd(x.data)).join(", ")+'. Estão no fim da lista.</div></div>';
+  h+='<div class="card" style="padding:4px 16px">';
+  const dias=[]; for(let k=1;k<=14;k++) dias.push({d:soma(hoje(),k)}); esp.forEach(x=>dias.push({d:x.data,rot:x.rotulo,esp:true}));
+  for(let k=1;k<=dias.length;k++){ const d=dias[k-1].d, x=S.disp[d]||{status:"disponivel"}, dt=new Date(d+"T12:00:00"), c=C[x.status];
+    if(dias[k-1].esp&&!(dias[k-2]||{}).esp) h+='</div><h3 class="tit" style="margin:16px 2px 8px">🎄 Datas especiais</h3><div class="card" style="padding:4px 16px;border:1px solid #f0d78a">';
+    h+=(dias[k-1].rot?'<div class="peq" style="padding-top:10px;font-weight:900;color:#7a5a06">'+esc(dias[k-1].rot)+'</div>':'')+'<div style="padding:12px 0;border-top:'+(k>1&&!(dias[k-1].esp&&!(dias[k-2]||{}).esp)?'1px solid var(--linha)':'none')+';display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:10px"><div style="width:44px;text-align:center"><div class="tag muted">'+SEM[dt.getDay()]+'</div><b style="font-size:19px">'+d.slice(8)+'</b></div><span class="chip" style="background:'+c[1]+';color:'+c[2]+'">'+c[0]+'</span>'+(x.obs?'<span class="peq muted" style="flex:1">'+esc(x.obs)+'</span>':'<span style="flex:1"></span>')+(x.foraDoPrazo?'<span class="chip" style="background:#fde2dc;color:#a3271a">fora do prazo</span>':'')+'</div>'
       +'<div class="toggle">'+[["disponivel","Livre"],["restricao","Restrição"],["indisponivel","Indisponível"]].map(([s,t])=>'<button class="'+(x.status===s?"on "+(s==="indisponivel"?"ns":s==="restricao"?"rs":"fiz"):"")+'" onclick="marcarDisp(\''+d+'\',\''+s+'\')">'+t+'</button>').join("")+'</div></div>'; }
   box.innerHTML=h+'</div>';
 }
