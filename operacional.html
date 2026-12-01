@@ -4847,7 +4847,7 @@
     return '<div class="card" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">'
       +'<label style="display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:700;color:var(--muted)">Quinzena<select id="qSel" onchange="PIL.qid=this.value;renderPagamentos(document.getElementById(\'mainConteudo\'))" style="height:44px;padding:0 12px;font-weight:700"><option value="'+PIL.qid+'">'+nomeQ(PIL.qid)+'</option></select></label>'
       +'<div style="flex:1;min-width:240px;font-size:.84rem;color:var(--muted)">'+(aberta?'Quinzena em andamento: os guias veem a prévia no app. O mapa final é montado sozinho no dia '+(fim.slice(8)==="15"?"16":"1")+', às 8h, e eles recebem o aviso no WhatsApp.':'O mapa é montado sozinho pelo Phoenix no fechamento. Se corrigirem algo no Phoenix, atualize aqui.')+'</div>'
-      +'<button class="btn sec" onclick="pilotoFecharTodos()">Atualizar mapa pelo Phoenix</button></div>'
+      +'<button class="btn sec" onclick="abrirLancCentral()" title="Lança navio, apoio ao box ou by night já aceito, para um ou vários guias. Eles não precisam adicionar no app">🚢 Lançar navio / extra</button><button class="btn sec" onclick="pilotoFecharTodos()">Atualizar mapa pelo Phoenix</button></div>'
       +'<div class="card"><h3 style="font-size:1rem;margin-bottom:8px">Comissão</h3><p style="font-size:.82rem;color:var(--muted);margin-bottom:6px">A comissão, o reembolso e a maquineta de cada guia são lançados pelo Financeiro (menu Financeiro → Comissão dos guias). Confira na aba <b>Comissão</b> da lista abaixo e libere. Se precisar, a Central também pode subir a PGG aqui.</p>'
       +'<div id="pilFin" style="margin-bottom:10px"></div>'
       +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input type="file" id="pilPgg" accept=".xlsx,.xls"><button class="btn sec" onclick="pilotoValores()">Atualizar pela PGG</button><span id="pilLib"></span><span id="pilPhxInfo" style="font-size:.8rem;color:var(--muted)"></span></div></div>'
@@ -4945,14 +4945,14 @@
       const abertas=(g.contestacoes||[]).filter(c=>c.status==="aberta");
       return '<div class="card" style="padding:14px 18px">'
         +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:1rem">'+esc(g.nome)+'</b>'+(ehReciboP(g.nome)?'<span style="font-size:.72rem;font-weight:800;background:#eef1f0;color:#3c524d;border-radius:999px;padding:3px 10px" title="Não emite nota fiscal: envia recibo">Recibo</span>':'')+'<span style="font-size:.72rem;font-weight:800;background:'+st[1]+';color:'+st[2]+';border-radius:999px;padding:3px 10px">'+st[0]+'</span>'+(()=>{ const n=abertas.length+(g.lancamentos||[]).filter(x=>x.status==="aberto").length; return n?'<span style="font-size:.72rem;font-weight:800;background:#fff1e0;color:#8a4a0c;border-radius:999px;padding:3px 10px">'+n+' em aberto</span>':''; })()
-        +'<span style="margin-left:auto;display:flex;gap:6px">'+(lib&&g.valores&&!g.liberadoGuia?'':(g.liberadoGuia?'<button class="btn mini sec" title="Só este guia vê o valor da nota" onclick="pilotoLiberarGuia(\''+g.gid+'\',false)">Liberado só p/ ele ✓ (desfazer)</button>':'<button class="btn mini sec" onclick="pilotoLiberarGuia(\''+g.gid+'\',true)">Liberar só este guia</button>'))+'</span></div>'
+        +'<span style="margin-left:auto;display:flex;gap:6px">'+(lib&&g.valores&&!g.liberadoGuia?'':(g.liberadoGuia?'<button class="btn mini sec" title="Só este guia vê o valor da nota" onclick="pilotoLiberarGuia(\''+g.gid+'\',false)">Liberado só p/ ele ✓ (desfazer)</button>':(g.valores?'<button class="btn mini sec" onclick="pilotoLiberarGuia(\''+g.gid+'\',true)">Liberar só este guia</button>':'<button class="btn mini" title="Guia sem comissão: libera com comissão R$ 0,00, sem esperar o Financeiro, e avisa ele no WhatsApp para emitir a nota" onclick="pilotoLiberarGuia(\''+g.gid+'\',true)">Sem comissão · liberar</button>')))+'</span></div>'
         +'<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:.82rem;margin-top:8px;color:var(--muted)"><span>'+(g.linhas||[]).length+' serviços no mapa · '+brlP(g.totalMapa)+'</span>'
         +(v?'<span>Serviços '+brlP(v.serv)+' · comissão '+brlP(v.com)+(v.reemb?' · reembolso '+brlP(v.reemb):'')+(v.maq?' · maquineta '+brlP(v.maq):'')+' · <b style="color:var(--tinta)">nota '+brlP(v.liq)+'</b></span>':'<span>PGG ainda não carregada</span>')+'</div>'
         +(dif?'<div style="font-size:.8rem;color:#b45309;margin-top:6px">ℹ️ A PGG tem '+brlP(v.servPgg)+' de serviços; o sistema calculou '+brlP(v.serv)+' pelo Phoenix. O valor da nota usa o do sistema.</div>':'')
         +(()=>{ const fC=c=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--linha);margin-top:8px;padding-top:8px;font-size:.82rem"><b>'+esc(c.tipo)+'</b><span>'+esc(c.data?dataBR(c.data):"")+' '+esc(c.servico)+'</span><span style="color:var(--muted)">'+esc(c.obs||"")+'</span>'+(c.valorPedido?'<span style="font-weight:700">'+(()=>{ const l=(g.linhas||[]).find(x=>x.ro===c.ro); return (l?'de '+brlP(c.status==="aceita"&&c.valorAntes!=null?c.valorAntes:l.valor)+' ':'')+'para '+brlP(c.valorPedido); })()+'</span>':'')
           +(c.status==="aberta"&&/faltou/i.test(c.tipo)&&c.data&&(g.linhas||[]).some(l=>l.data===c.data)?'<div style="flex-basis:100%;font-size:.78rem;color:var(--ok)">✓ No mapa neste dia: '+(g.linhas||[]).filter(l=>l.data===c.data).map(l=>esc((l.hora||"")+" "+String(l.servico).replace(/^APOIO · /,"Apoio · ")+" ("+brlP(l.valor)+")")).join(" · ")+'</div>':'')
           +(c.status==="aberta"?'<span style="margin-left:auto;display:flex;gap:6px">'+(/faltou/i.test(c.tipo)&&c.data&&(g.linhas||[]).some(l=>l.data===c.data)?'<button class="btn mini sec" title="O serviço já está no mapa: fecha a contestação sem mexer em nada" onclick="pilotoJaConsta(\''+g.gid+'\',\''+c.id+'\')">Já consta ✓</button>':'')+(c.valorPedido&&c.ro?'<button class="btn mini" title="O guia está certo: o serviço passa a valer o valor pedido, para ele e para vocês" onclick="pilotoOkValor(\''+g.gid+'\',\''+c.id+'\')">OK · '+brlP(c.valorPedido)+'</button>':'')+'<button class="btn mini'+(c.valorPedido&&c.ro?' sec':'')+'" onclick="pilotoResponder(\''+g.gid+'\',\''+c.id+'\',\'aceita\')">Aceitar</button><button class="btn mini danger" onclick="pilotoResponder(\''+g.gid+'\',\''+c.id+'\',\'negada\')">Negar</button></span>':'<span style="margin-left:auto;font-weight:700;color:'+(c.status==="aceita"?"var(--ok)":"var(--alerta)")+'">'+(c.status==="aceita"?"Aceita"+(c.valorDepois!=null?" · "+brlP(c.valorAntes)+" → "+brlP(c.valorDepois):""):"Negada")+(c.resposta?": "+esc(c.resposta):"")+'</span>'+(c.status==="aceita"&&c.valorDepois==null?(c.ro?'<button class="btn mini sec" onclick="pilotoCorrigirValor(\''+g.gid+'\',\''+esc(c.ro)+'\')">Corrigir valor</button>':'<button class="btn mini sec" onclick="pilotoAtualizarGuia(\''+g.gid+'\')">Atualizar mapa dele</button>'):''))+'</div>', fS=l=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--linha);margin-top:8px;padding-top:8px;font-size:.82rem"><b style="color:#b45309">Sem tarifa</b><span>'+esc(dataBR(l.data).slice(0,5))+' '+esc(l.servico)+' <span style="color:var(--muted)">'+esc(l.ro)+'</span></span><button class="btn mini sec" style="margin-left:auto" onclick="pilotoAjustar(\''+g.gid+'\',\''+esc(l.ro)+'\')">Definir valor</button></div>', fL=x=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--linha);margin-top:8px;padding-top:8px;font-size:.82rem"><b>'+esc(x.nome)+(x.idioma?' · idioma':'')+'</b><span>'+esc(dataBR(x.data).slice(0,5))+'</span><span style="color:var(--muted)">'+esc(x.obs||"")+'</span>'
-          +(x.status==="aberto"?'<span style="margin-left:auto;display:flex;gap:6px"><button class="btn mini" onclick="pilotoLanc(\''+g.gid+'\',\''+x.id+'\',\'aceito\','+(x.sugerido||0)+')">Aceitar</button><button class="btn mini danger" onclick="pilotoLanc(\''+g.gid+'\',\''+x.id+'\',\'negado\',0)">Negar</button></span>':'<span style="margin-left:auto;font-weight:700;color:'+(x.status==="aceito"?"var(--ok)":"var(--alerta)")+'">'+(x.status==="aceito"?"Aceito · "+brlP(x.valor):"Negado")+'</span>')+'</div>';
+          +(x.status==="aberto"?'<span style="margin-left:auto;display:flex;gap:6px"><button class="btn mini" onclick="pilotoLanc(\''+g.gid+'\',\''+x.id+'\',\'aceito\','+(x.sugerido||0)+')">Aceitar</button><button class="btn mini danger" onclick="pilotoLanc(\''+g.gid+'\',\''+x.id+'\',\'negado\',0)">Negar</button></span>':'<span style="margin-left:auto;font-weight:700;color:'+(x.status==="aceito"?"var(--ok)":"var(--alerta)")+'">'+(x.status==="aceito"?(x.porCentral?"Lançado pela Central · ":"Aceito · ")+brlP(x.valor):"Negado")+'</span>'+(x.porCentral?'<button class="btn mini danger" style="padding:3px 9px" title="Apagar este lançamento" onclick="pilotoRemoverLanc(\''+g.gid+'\',\''+x.id+'\')">✕</button>':''))+'</div>';
           const cs=g.contestacoes||[], ls=g.lancamentos||[], st=(g.linhas||[]).filter(l=>/sem tarifa/i.test(l.obs||""));
           const abC=cs.filter(c=>c.status==="aberta"), abL=ls.filter(x=>x.status==="aberto"), feitas=cs.filter(c=>c.status!=="aberta").length+ls.filter(x=>x.status!=="aberto").length;
           const tit=(t)=>'<div style="font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:10px">'+t+'</div>';
@@ -5218,7 +5218,7 @@
       if(!confirm("Liberar o valor da nota só para "+g.nome+"?\n\nServiços: "+brlP(v.serv)+"\nComissão: "+(g.valores?brlP(v.com):"sem comissão (R$ 0,00)")+(v.reemb?"\nReembolso: − "+brlP(v.reemb):"")+(v.maq?"\nMaquineta: − "+brlP(v.maq):"")+"\n\nVALOR DA NOTA: "+brlP(v.liq)+"\n\n⚠️ Confira na PGG se ele não tem reembolso ou maquineta antes de liberar.")) return;
     }
     const j=await chamarPiloto("liberarGuia",{gid,liberado:liberar}); if(!j.ok){ alert(j.erro); return; }
-    if(liberar) alert("Liberado! "+g.nome+" já vê o valor da nota ("+brlP(j.valores.liq)+") e pode emitir. Avise ele no WhatsApp.");
+    if(liberar) alert("Liberado! "+g.nome+" já vê o valor da nota ("+brlP(j.valores.liq)+") e pode anexar o PDF."+(j.avisado?" Ele foi avisado no WhatsApp.":" Avise ele no WhatsApp."));
     atualizarPiloto();
   }
   async function pilotoLink(gid){
@@ -5280,6 +5280,61 @@
     const valor=parseFloat(String(v).replace(/\./g,"").replace(",",".")); if(!(valor>=0)){ alert("Valor inválido."); return; }
     const j=await chamarPiloto("ajustar",{gid,ro,valor,obs:"valor definido pela Central"}); if(!j.ok){ alert(j.erro); return; } atualizarPiloto();
   }
+  // ---- a Central lança navio / box / by night direto (já aceito), para vários guias de uma vez ----
+  const LCX={tipos:{navio:["Navio",null,null],"box-full":["Apoio ao Box FULL",178,201],"box-half":["Apoio ao Box HALF",152,174],bynight:["By Night",120,120]}};
+  function lcxFundo(){ let f=document.getElementById("lcxFundo"); if(!f){ f=document.createElement("div"); f.id="lcxFundo"; f.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto;"; f.onclick=(e)=>{ if(e.target===f) f.remove(); }; document.body.appendChild(f); } return f; }
+  function abrirLancCentral(){
+    const [ini,fim]=PIL.qid.split("_"); const hoje=hojeISO();
+    LCX.f={tipo:"navio",data:hoje>=ini&&hoje<=fim?hoje:ini,valor:"",idioma:false,obs:"",guias:[]};
+    LCX.nomes=[...new Set(((PIL.dados&&PIL.dados.guias)||[]).map(g=>titulo(g.nome)))].sort();
+    chamarEnvios("contatos",{}).then(ct=>{ if(ct&&ct.contatos){ LCX.nomes=[...new Set([...LCX.nomes,...ct.contatos.map(c=>titulo(c.nome))])].sort(); const dl=document.getElementById("lcxLista"); if(dl) dl.innerHTML=LCX.nomes.map(n=>'<option value="'+esc(n)+'">').join(""); } }).catch(()=>{});
+    lcxDesenhar();
+  }
+  function lcxGuardar(){ const v=(id)=>{ const e=document.getElementById(id); return e?e.value:""; }; const f=LCX.f; if(!f) return;
+    f.tipo=v("lcxTipo")||f.tipo; f.data=v("lcxData")||f.data; f.valor=v("lcxValor"); f.obs=v("lcxObs"); const i=document.getElementById("lcxIdi"); if(i) f.idioma=i.checked; }
+  function lcxDesenhar(){
+    const f=LCX.f, [ini,fim]=PIL.qid.split("_"), t=LCX.tipos[f.tipo];
+    const inp='style="height:44px;border:1px solid #cfdcd8;border-radius:12px;padding:0 12px;font-family:inherit;font-size:.92rem"', lb='display:flex;flex-direction:column;gap:6px;font-size:.8rem;font-weight:700;color:var(--muted)';
+    const sug=t[1]==null?"":String(f.idioma?t[2]:t[1]);
+    lcxFundo().innerHTML='<div class="card" style="max-width:640px;width:100%;margin:0"><h3 style="margin-bottom:4px">🚢 Lançar navio / extra</h3><p style="font-size:.84rem;color:var(--muted);margin-bottom:14px">Entra já <b>aceito</b> no pagamento de cada guia da quinzena '+nomeQ(PIL.qid)+'. Eles veem no app e não precisam adicionar.</p>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">'
+      +'<label style="'+lb+'">Tipo<select id="lcxTipo" '+inp+' onchange="lcxGuardar();LCX.f.valor=\'\';lcxDesenhar()">'+Object.entries(LCX.tipos).map(([k,x])=>'<option value="'+k+'"'+(k===f.tipo?' selected':'')+'>'+x[0]+'</option>').join("")+'</select></label>'
+      +'<label style="'+lb+'">Dia<input type="date" id="lcxData" min="'+ini+'" max="'+fim+'" value="'+f.data+'" '+inp+' onchange="lcxGuardar()"></label>'
+      +'<label style="'+lb+'">Valor por guia (R$)<input id="lcxValor" inputmode="decimal" value="'+esc(f.valor||sug)+'" placeholder="'+(t[1]==null?"ex.: 250,00":"")+'" '+inp+'></label>'
+      +'<label style="display:flex;align-items:center;gap:8px;font-size:.86rem;font-weight:700;color:var(--muted);margin-top:22px"><input type="checkbox" id="lcxIdi" '+(f.idioma?'checked':'')+' onchange="lcxGuardar();LCX.f.valor=\'\';lcxDesenhar()"> Com idioma</label>'
+      +'<label style="'+lb+';grid-column:1/-1">Observação (o guia vê)<input id="lcxObs" value="'+esc(f.obs)+'" placeholder="ex.: Navio MSC Seaview" '+inp+'></label></div>'
+      +'<div style="'+lb+';margin-top:12px">Guias ('+f.guias.length+')<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+      +f.guias.map((g,k)=>'<span class="chip on">'+esc(g)+' <a href="#" style="margin-left:4px" onclick="lcxGuardar();LCX.f.guias.splice('+k+',1);lcxDesenhar();return false">✕</a></span>').join("")
+      +'<input id="lcxGuia" list="lcxLista" placeholder="Digite o nome e tecle Enter" '+inp.replace('style="','style="min-width:220px;')+' onkeydown="if(event.key===\'Enter\'){event.preventDefault();lcxAddGuia();}"><button class="btn sec mini" onclick="lcxAddGuia()">+ Incluir</button>'
+      +'<button class="btn sec mini" onclick="lcxPuxarSol()" title="Traz os guias escolhidos nos pedidos de navio (Solicitações) deste dia">Puxar guias do navio do dia</button></div></div>'
+      +'<datalist id="lcxLista">'+(LCX.nomes||[]).map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>'
+      +'<div id="lcxMsg" style="font-size:.84rem;margin-top:10px;color:var(--muted)"></div>'
+      +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="document.getElementById(\'lcxFundo\').remove()">Cancelar</button><button class="btn" id="lcxOk" onclick="lcxSalvar()">Lançar</button></div></div>';
+  }
+  function lcxAddGuia(){ lcxGuardar(); const e=document.getElementById("lcxGuia"); const v=e?e.value.trim():""; if(!v) return;
+    if(!LCX.f.guias.some(g=>normP(g)===normP(v))) LCX.f.guias.push(titulo(v)); lcxDesenhar(); setTimeout(()=>{ const n=document.getElementById("lcxGuia"); if(n) n.focus(); },0); }
+  async function lcxPuxarSol(){
+    lcxGuardar(); const msg=document.getElementById("lcxMsg"); if(msg) msg.textContent="Buscando os pedidos de navio...";
+    try{ const j=await chamarSol("periodo",{ini:LCX.f.data,fim:LCX.f.data}); const its=((j&&j.itens)||[]).filter(x=>x.data===LCX.f.data&&(LCX.f.tipo!=="navio"||x.tipo==="navio")&&x.guia);
+      let n=0; its.forEach(x=>{ if(!LCX.f.guias.some(g=>normP(g)===normP(x.guia))){ LCX.f.guias.push(titulo(x.guia)); n++; } });
+      if(!LCX.f.obs&&its[0]&&its[0].descricao) LCX.f.obs=its[0].descricao;
+      lcxDesenhar(); const m2=document.getElementById("lcxMsg"); if(m2) m2.textContent=its.length?n+" guia(s) incluído(s) dos pedidos de navio de "+dataBR(LCX.f.data).slice(0,5)+".":"Nenhum guia escolhido em pedido de navio nesse dia (Solicitações).";
+    }catch(e){ if(msg) msg.textContent="Não consegui ler as Solicitações: "+e.message; }
+  }
+  async function lcxSalvar(){
+    lcxGuardar(); const solto=(document.getElementById("lcxGuia")||{}).value; if(solto&&solto.trim()&&!LCX.f.guias.some(g=>normP(g)===normP(solto))) LCX.f.guias.push(titulo(solto.trim()));
+    const f=LCX.f, valor=parseFloat(String(f.valor||"").replace(/\./g,"").replace(",","."));
+    if(!f.guias.length){ alert("Inclua pelo menos um guia."); return; }
+    if(!(valor>0)){ alert("Informe o valor por guia."); return; }
+    if(!confirm("Lançar "+LCX.tipos[f.tipo][0]+" de "+dataBR(f.data)+" para "+f.guias.length+" guia(s), "+brlP(valor)+" cada?\n\n"+f.guias.join(", "))) return;
+    const bt=document.getElementById("lcxOk"); if(bt) bt.disabled=true;
+    const j=await chamarPiloto("lancarCentral",{tipo:f.tipo,data:f.data,valor,idioma:f.idioma,obs:f.obs,guias:f.guias});
+    if(!j.ok){ alert(j.erro); if(bt) bt.disabled=false; return; }
+    document.getElementById("lcxFundo").remove();
+    alert("✅ Lançado para "+j.feitos.length+" guia(s)."+(j.repetidos.length?"\n\nJá tinham esse lançamento no dia (não repeti): "+j.repetidos.join(", "):""));
+    atualizarPiloto();
+  }
+  async function pilotoRemoverLanc(gid,id){ if(!confirm("Apagar este lançamento da Central?")) return; const j=await chamarPiloto("removerLanc",{gid,id}); if(!j.ok){ alert(j.erro); return; } atualizarPiloto(); }
   async function pilotoLanc(gid,id,status,sugerido){
     let valor=0, resposta="";
     if(status==="aceito"){ const v=prompt("Valor a pagar (R$):",sugerido?String(sugerido).replace(".",","):""); if(v===null) return; valor=parseFloat(String(v).replace(/\./g,"").replace(",",".")); if(!(valor>0)){ alert("Informe o valor."); return; } }
