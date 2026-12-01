@@ -177,7 +177,7 @@ function lerNota(texto) {
     const LST={aberto:["Em análise","var(--aviso-bg)","var(--aviso)"],aceito:["Aceito","var(--claro)","var(--acc-esc)"],negado:["Negado","var(--alerta-bg)","var(--alerta)"]};
     const lancs=D.lancamentos||[];
     h+='<div class="card"><b style="font-size:15px">Apoio ao box, navio e by night</b><p class="sub" style="margin:4px 0 8px;font-weight:500">Esses serviços não aparecem no Phoenix. Adicione aqui e a Central confere.</p>'
-      +lancs.map(x=>{ const s=LST[x.status]||LST.aberto; return '<div style="border-top:1px solid #edf2f0;padding:10px 0;font-size:13px;display:flex;flex-direction:column;gap:4px"><div style="display:flex;align-items:center;gap:8px"><b>'+dBR(x.data)+'</b><span style="flex:1;font-weight:700">'+esc(x.nome)+(x.idioma?' · idioma':'')+'</span>'+(x.status==="aceito"?'<b>'+brl(x.valor).replace(",00","")+'</b>':'')+'</div><div style="display:flex;align-items:center;gap:8px"><span class="tag" style="background:'+s[1]+';color:'+s[2]+'">'+s[0]+'</span>'+(x.obs?'<span style="color:var(--muted)">'+esc(x.obs)+'</span>':'')+(x.status==="aberto"?'<button class="mini" style="margin-left:auto" onclick="desfazerLanc(\''+x.id+'\')">Desfazer</button>':'')+'</div>'+(x.resposta?'<div>Central: '+esc(x.resposta)+'</div>':'')+'</div>'; }).join("")
+      +lancs.map(x=>{ const s=LST[x.status]||LST.aberto; return '<div style="border-top:1px solid #edf2f0;padding:10px 0;font-size:13px;display:flex;flex-direction:column;gap:4px"><div style="display:flex;align-items:center;gap:8px"><b>'+dBR(x.data)+'</b><span style="flex:1;font-weight:700">'+esc(x.nome)+(x.idioma?' · idioma':'')+'</span>'+(x.status==="aceito"?'<b>'+brl(x.valor).replace(",00","")+'</b>':(x.status==="aberto"&&x.sugerido?'<span style="color:var(--muted)">'+brl(x.sugerido).replace(",00","")+'</span>':''))+'</div><div style="display:flex;align-items:center;gap:8px"><span class="tag" style="background:'+s[1]+';color:'+s[2]+'">'+s[0]+'</span>'+(x.obs?'<span style="color:var(--muted)">'+esc(x.obs)+'</span>':'')+(x.status==="aberto"?'<button class="mini" style="margin-left:auto" onclick="desfazerLanc(\''+x.id+'\')">Desfazer</button>':'')+'</div>'+(x.resposta?'<div>Central: '+esc(x.resposta)+'</div>':'')+'</div>'; }).join("")
       +'<button class="btn sec" style="margin-top:8px" onclick="abrirLancar()">＋ Adicionar</button></div>';
     if(D.contestacoes.length){
       const ST={aberta:["Em análise","var(--aviso-bg)","var(--aviso)"],aceita:["Aceita","var(--claro)","var(--acc-esc)"],negada:["Negada","var(--alerta-bg)","var(--alerta)"]};
@@ -197,15 +197,18 @@ function lerNota(texto) {
   function abrirLancar(){
     const f=document.createElement("div"); f.className="fundo"; f.id="fundo";
     f.innerHTML='<div class="folha"><b style="font-size:18px">Adicionar serviço</b>'
-      +'<label>Tipo<select id="lTipo"><option value="box-full">Apoio ao Box FULL</option><option value="box-half">Apoio ao Box HALF</option><option value="navio">Navio</option><option value="bynight">By Night</option></select></label>'
+      +'<label>Tipo<select id="lTipo" onchange="document.getElementById(\'lValorBox\').style.display=this.value===\'navio\'?\'flex\':\'none\'"><option value="box-full">Apoio ao Box FULL</option><option value="box-half">Apoio ao Box HALF</option><option value="navio">Navio</option><option value="bynight">By Night</option></select></label>'
       +'<label>Data<input type="date" id="lData" min="'+D.periodo[0]+'" max="'+D.periodo[1]+'"></label>'
+      +'<label id="lValorBox" style="display:none">Valor do navio (R$)<input id="lValor" inputmode="decimal" placeholder="Ex.: 250,00"></label>'
       +'<label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="lIdioma" style="width:22px;height:22px"> Foi em idioma</label>'
       +'<label>Observação (opcional)<textarea id="lObs" rows="2" placeholder="Ex.: navio MSC, turno da noite..."></textarea></label>'
       +'<button class="btn" id="lBtn">Enviar para a Central</button><button class="btn sec" onclick="document.getElementById(\'fundo\').remove()">Cancelar</button></div>';
     document.body.appendChild(f);
     document.getElementById("lBtn").onclick=async()=>{
       const data=document.getElementById("lData").value; if(!data){ alert("Escolha a data do serviço."); return; }
-      const j=await api("lancar",{tipo:document.getElementById("lTipo").value,data,idioma:document.getElementById("lIdioma").checked,obs:document.getElementById("lObs").value});
+      const tipo=document.getElementById("lTipo").value; let valor=null;
+      if(tipo==="navio"){ valor=parseFloat(String(document.getElementById("lValor").value||"").replace(/\./g,"").replace(",",".")); if(!(valor>0)){ alert("Informe o valor do navio."); return; } }
+      const j=await api("lancar",{tipo,data,valor,idioma:document.getElementById("lIdioma").checked,obs:document.getElementById("lObs").value});
       if(!j.ok){ alert(j.erro); return; } f.remove(); carregar();
     };
   }
