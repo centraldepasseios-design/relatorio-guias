@@ -92,16 +92,24 @@ function lerNota(texto) {
     if (nome) r.prestadorNome = nome[1].trim();
   }
 
-  // valor da nota: o maior valor em reais do documento (é sempre o total da nota)
-  const valores = [...plano.matchAll(/(?<![\d.,\/])(\d{1,3}(?:\.\d{3})*,\d{2})(?![\d])/g)].map((m) => dinheiro(m[1])).filter((v) => v > 0);
-  if (valores.length) r.valor = Math.max(...valores);
-
   // descrição dos serviços: trecho entre "Descrição do Serviço" e a tributação (NFS-e) ou a tabela (avulsa)
   let desc = "";
   const d1 = plano.match(/Descri[çc][ãa]o do Servi[çc]o\s+(.*?)\s+(?:TRIBUTA[ÇC][ÃA]O MUNICIPAL|Tipo de Tributa[çc][ãa]o|Prefeitura|$)/i);
   if (r.tipo === "nfse" && d1) desc = d1[1];
   if (r.tipo === "avulsa") { const d2 = plano.match(/Total\s+(1\s+UNI?\b.*?)\s+VALOR TOTAL DA NOTA/i); if (d2) desc = d2[1]; }
   r.descricao = desc;
+
+  // valor da nota: 1) o campo com nome (valor líquido / valor total da nota / valor do serviço);
+  // 2) senão, o maior valor em reais FORA da descrição. A descrição traz "SERV: R$ 1.078,00 ... - MAQ ... TOTAL: R$ 1.066,10":
+  //    com maquineta ou reembolso, o SERV é maior que o total e não pode ser confundido com o valor da nota.
+  const RS = "R?\\$?\\s*(\\d{1,3}(?:\\.\\d{3})*,\\d{2})";
+  const rotulo = (re) => { const m = plano.match(new RegExp(re + "[^\\d]{0,40}?" + RS, "i")); return m ? dinheiro(m[1]) : 0; };
+  const pegaValores = (txt) => [...txt.matchAll(/(?<![\d.,\/])(\d{1,3}(?:\.\d{3})*,\d{2})(?![\d])/g)].map((m) => dinheiro(m[1])).filter((v) => v > 0);
+  const foraDesc = desc ? plano.replace(desc, " ") : plano;
+  const fora = pegaValores(foraDesc), todos = pegaValores(plano);
+  const totDesc = (desc.match(/TOTAL:?\s*R?\$?\s*([\d.]+,\d{2})/i) || [])[1];
+  r.valor = rotulo("Valor L[íi]quido da NFS-?e") || rotulo("VALOR TOTAL DA NOTA") || rotulo("Valor do Servi[çc]o")
+    || (fora.length ? Math.max(...fora) : 0) || (totDesc ? dinheiro(totDesc) : 0) || (todos.length ? Math.max(...todos) : 0);
   const com = desc.match(/COMISS[ÃA]?O?\s*(?:VENDAS[^\d]*\d{2}\/\d{2}\/\d{4}\s*A\s*\d{2}\/\d{2}\/\d{4}\s*)?[^\d$]{0,15}(?:R?\$)?\s*([\d.]+[.,]\d{2})/i);
   if (com) r.comissao = dinheiro(com[1].replace(/\.(\d{2})$/, ",$1"));
   // serviços: data dd/mm(/aaaa) seguida do nome e de um valor
