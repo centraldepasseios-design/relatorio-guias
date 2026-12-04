@@ -1676,7 +1676,7 @@
   function renderEscala(m, modo){
     ESC.modo=modo; if(!ESC.data) ESC.data=hojeISO();
     if(modo==="guias"){
-      cab(dataLonga(ESC.data),'<input type="date" id="escData" value="'+ESC.data+'" onchange="ESC.data=this.value;document.getElementById(\'subPg\').textContent=dataLonga(this.value);carregarEscala(false)" aria-label="Dia"><button class="btn sec" onclick="carregarEscala(true)">Atualizar do Phoenix</button><span id="escEnviarTopo"></span>');
+      cab(dataLonga(ESC.data),'<input type="date" id="escData" value="'+ESC.data+'" onchange="ESC.data=this.value;document.getElementById(\'subPg\').textContent=dataLonga(this.value);carregarEscala(false)" aria-label="Dia"><button class="btn sec" onclick="carregarEscala(true)">Atualizar do Phoenix</button><button class="btn sec" onclick="abrirSupa()" title="Testa a conexão com as views do Supabase e mostra as colunas de cada uma">🧪 Testar Supabase</button><span id="escEnviarTopo"></span>');
       m.innerHTML='<div id="escResumo"></div><div class="filtros">'
         +campoBusca("escBusca","Buscar guia",ESC.busca,"ESC.busca=this.value;desenharEscala()")
         +segmento([["dia","☀️ Dia"],["noite","🌙 Noite"]],ESC.turno,"ESC.turno='$v';renderEscala(document.getElementById('mainConteudo'),'guias')")
@@ -5655,6 +5655,22 @@
       +'<span style="margin-left:auto;display:flex;gap:6px"><button class="btn mini sec" onclick="editarInternoDisp(\''+x.id+'\')">Editar</button><button class="btn mini danger" onclick="removerInternoDisp(\''+x.id+'\')">Remover</button></span></div>').join("")+'</div>';
     box.innerHTML=h;
   }
+  // ---- teste do Supabase: mostra as colunas de cada view (para adaptar a leitura da escala) ----
+  async function abrirSupa(){
+    let f=document.getElementById("supaFundo"); if(!f){ f=document.createElement("div"); f.id="supaFundo"; f.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;"; f.onclick=(e)=>{ if(e.target===f) f.remove(); }; document.body.appendChild(f); }
+    const data=(typeof ESC!=="undefined"&&ESC.data)||hojeISO();
+    f.innerHTML='<div class="card" style="max-width:980px;width:100%;margin:0"><h3>🧪 Teste do Supabase</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input type="date" id="supaData" value="'+data+'"><input id="supaRec" placeholder="REC (opcional) ex.: REC-1004676"><input id="supaApel" placeholder="Apelido (opcional) ex.: EUGENIO - GUIA"><button class="btn" onclick="supaRodar()">Testar</button><button class="btn sec" onclick="document.getElementById(\'supaFundo\').remove()">Fechar</button></div><div id="supaRes" style="font-size:.84rem;color:var(--muted)">Escolha o dia e clique em Testar.</div></div>';
+  }
+  async function supaRodar(){
+    const box=document.getElementById("supaRes"); box.innerHTML="Lendo as views...";
+    try{ const j=await chamarDisp("supaAmostra",{data:document.getElementById("supaData").value,rec:document.getElementById("supaRec").value.trim(),apelido:document.getElementById("supaApel").value.trim()});
+      box.innerHTML=j.views.map(v=>'<div style="border-top:1px solid var(--linha);padding:10px 0"><b style="color:var(--texto)">'+esc(v.view)+'</b> '+(v.ok?'<span style="color:var(--ok);font-weight:700">✓ '+v.total+' linha(s)</span> <span>· '+v.ms+' ms</span>':'<span style="color:var(--alerta);font-weight:700">✕ '+esc(v.erro)+'</span>')
+        +(v.ok&&v.colunas.length?'<div style="margin-top:6px;font-family:monospace;font-size:.78rem;color:var(--texto)">'+v.colunas.map(c=>esc(c.c)+' <span style="color:var(--muted)">('+c.t+')</span>').join(' · ')+'</div>':'')
+        +(v.ok&&v.exemplo.length?'<details style="margin-top:6px"><summary style="cursor:pointer">Exemplo (dados pessoais mascarados)</summary><pre style="white-space:pre-wrap;font-size:.74rem;background:#f4f8f6;padding:8px;border-radius:8px;max-height:300px;overflow:auto">'+esc(JSON.stringify(v.exemplo,null,1))+'</pre></details>':'')+'</div>').join("")
+        +'<p style="margin-top:10px">Tire print desta tela (abra os exemplos) e mande para adaptar a leitura.</p>';
+    }catch(e){ box.innerHTML='<span style="color:var(--alerta)">'+esc(e.message)+'</span>'; }
+  }
+
   // ---- datas especiais: os guias já podem marcar no app (além dos 14 dias de sempre) ----
   const ESP={lista:[]};
   function espFundo(){ let f=document.getElementById("espFundo"); if(!f){ f=document.createElement("div"); f.id="espFundo"; f.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto;"; f.onclick=(e)=>{ if(e.target===f) f.remove(); }; document.body.appendChild(f); } return f; }
