@@ -347,7 +347,6 @@
       {id:"porto-escala", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2v4M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/></svg>", nome:"Escala dos guias"},
       {id:"porto-passeios", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", nome:"Passeios (carros)"},
       {id:"porto-fechar", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>", nome:"Fechar escalas"},
-      {id:"porto-opc", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7\"/></svg>", nome:"Opcionais e apoios"},
     ]},
     central: {nome:"Central de Guias", itens:[
       {id:"cen-consulta", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/></svg>", nome:"Consulta de reservas"},
@@ -365,7 +364,6 @@
       {id:"cen-reman", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4\"/></svg>", nome:"Remanejamento do Box"},
       {id:"cen-voos", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 16l20-6-3-3-6 2-6-5-2 1 4 6-5 2-2-2-2 1z\"/></svg>", nome:"Voos e atrasos (Box)"},
       {id:"cen-desc", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 5L5 19\"/><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"/></svg>", nome:"Descontos"},
-      {id:"cen-opc", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7\"/></svg>", nome:"Opcionais e apoios"},
       {id:"cen-relatorio", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9M13 17V5M8 17v-3\"/></svg>", nome:"Relatório"},
       {id:"central-fechar", ic:"<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>", nome:"Fechar escalas"},
     ]},
@@ -448,7 +446,6 @@
     if(id==="box-reman"||id==="cen-reman"){ renderReman(m); return; }
     if(id==="box-voos"||id==="cen-voos"){ renderVoos(m); return; }
     if(id==="cen-desc"){ renderDescontos(m); return; }
-    if(id==="cen-opc"||id==="porto-opc"){ renderOpcionais(m); return; }
     if(id==="box-fechar"){ renderFechar(m, "recife"); return; } // o Box fecha IN, OUT, transfer e apoios (regra que era do Recife)
     if(id.endsWith("-fechar")){ renderFechar(m, id.replace("-fechar","")); return; }
     if(id==="cen-contatos"){ renderContatos(m); return; }
@@ -4230,7 +4227,7 @@
   }
   function renderVoos(m){
     if(!VOO.data) VOO.data=consHoje();
-    cab("Informe o atraso que viu no FlightAware: o sistema mostra quem não chega no próximo serviço e quem está livre","");
+    cab("O sistema consulta o horário real dos voos sozinho (a cada 30 min perto da chegada) e mostra quem não chega no próximo serviço e quem está livre","");
     const am=(()=>{ const d=new Date(consHoje()+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+1); return d.toISOString().slice(0,10); })();
     m.innerHTML='<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
       +segmento([[consHoje(),"Hoje"],[am,"Amanhã"]],VOO.data,"VOO.data='$v';VOO.d=null;renderVoos(document.getElementById('mainConteudo'))")
@@ -4238,7 +4235,7 @@
       +'<span style="flex:1"></span><button class="btn sec mini" onclick="VOO.d=null;vooCarregar()">Atualizar</button></div><div id="vooCorpo"><div class="card" style="color:var(--muted)">Carregando a escala…</div></div>';
     if(VOO.d) vooDesenhar(); else vooCarregar();
   }
-  async function vooCarregar(){ try{ VOO.d=await chamarVoo("ler",{todos:true}); vooDesenhar(); vooAcompanhar(); }catch(e){ const b=document.getElementById("vooCorpo"); if(b) b.innerHTML='<div class="card" style="color:var(--alerta)">'+esc(e.message)+'</div>'; } }
+  async function vooCarregar(){ try{ VOO.d=await chamarVoo("ler",{todos:true}); vooDesenhar(); vooAcompanhar(); vooAutoRecarregar(); }catch(e){ const b=document.getElementById("vooCorpo"); if(b) b.innerHTML='<div class="card" style="color:var(--alerta)">'+esc(e.message)+'</div>'; } }
   function vooDesenhar(){
     const box=document.getElementById("vooCorpo"), D=VOO.d; if(!box||!D) return;
     const servs=vServicos(), conf=vConflitos(servs), at=D.atrasos||{}, tr=D.trocas||{};
@@ -4247,7 +4244,7 @@
     const listaV=Object.values(voos).sort((a,b)=>(vMin(a.h)||0)-(vMin(b.h)||0));
     const pendT=Object.entries(tr).filter(([k,x])=>!x.phoenix);
     let h='<div class="cards-resumo"><div class="resumo"><div class="num">'+listaV.length+'</div><div class="lbl">Voos de chegada</div></div>'
-      +'<div class="resumo'+(Object.keys(at).length?' alerta':'')+'"><div class="num">'+Object.keys(at).length+'</div><div class="lbl">Com horário novo informado</div></div>'
+      +'<div class="resumo'+(Object.keys(at).length?' alerta':'')+'"><div class="num">'+Object.keys(at).length+'</div><div class="lbl">Com horário diferente do Phoenix</div></div>'
       +'<div class="resumo'+(conf.length?' alerta':' ok')+'"><div class="num">'+conf.length+'</div><div class="lbl">Conflitos para resolver</div></div>'
       +'<div class="resumo'+(pendT.length?' alerta':' ok')+'"><div class="num">'+pendT.length+'</div><div class="lbl">Trocas a fazer no Phoenix</div></div></div>';
     if(pendT.length) h+='<div class="card" style="border-left:4px solid #c2410c"><b>Trocas a fazer no Phoenix</b>'+pendT.map(([k,x])=>'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--linha)"><span class="pill" style="background:#eef3f1">'+(x.papel==="guia"?"Guia":"Motorista")+'</span><b>'+esc(x.servico)+'</b><span>'+esc(titulo(x.de))+' → <b>'+esc(titulo(x.para))+'</b></span><span style="font-size:.75rem;color:var(--muted)">'+esc(x.motivo||"")+' · '+esc(x.por)+' '+rmjHora(x.em)+'</span><span style="flex:1"></span>'+vooRobo(x)+'<button class="btn mini" onclick="vooPhoenix(\''+esc(x.papel)+'\',\''+esc(x.ro)+'\')">✓ Troquei no Phoenix</button><button class="btn mini sec" onclick="vooDesfazer(\''+esc(x.papel)+'\',\''+esc(x.ro)+'\')">Desfazer</button></div>').join("")+'</div>';
@@ -4264,13 +4261,21 @@
     if(!conf.length&&Object.keys(at).length) h+='<div class="card" style="border-left:4px solid var(--ok)">✓ Com os horários informados, ninguém fica sem chegar no próximo serviço (folga de '+VOO.folga+' min).</div>';
     const pessoas=(p)=>[...new Set(servs.map(s=>String(s[p]||"").toUpperCase()).filter(x=>x&&!/NENHUM/.test(x)))].sort();
     h+='<datalist id="vooPessoas_motorista">'+pessoas("motorista").map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><datalist id="vooPessoas_guia">'+pessoas("guia").map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>';
-    // chegadas
-    h+='<div class="card" style="padding:0;overflow-x:auto"><div style="padding:14px 16px 4px"><b>Chegadas do dia</b> <span style="font-size:.8rem;color:var(--muted)">· abra o voo no FlightAware e, se mudou, digite o horário novo em "Chega às"</span></div><table class="tabela" style="min-width:820px"><thead><tr><th>VOO</th><th>PHOENIX</th><th>CHEGA ÀS</th><th>SITUAÇÃO</th><th>SERVIÇO</th><th>GUIA</th><th>MOTORISTA</th></tr></thead><tbody>'
-      +listaV.map(v=>{ const x=at[v.voo], d=x?vMin(x.hora)-vMin(v.h):0;
-        const pill=!x?'<span style="color:var(--muted);font-size:.8rem">—</span>':d>0?'<span class="pill" style="background:#fde2dc;color:#a3271a">+'+d+' min</span>':d<0?'<span class="pill" style="background:#e0ecff;color:#1f5fbf">'+d+' min</span>':'<span class="pill" style="background:#d4f0ec;color:#0b6e5f">no horário</span>';
+    // chegadas, agrupadas por voo (cada voo com as escalas que dependem dele)
+    const VA=D.voosAuto||{}, autoOn=Object.keys(VA).length>0;
+    const stCor={"pousou":["#d4f0ec","#0b6e5f"],"chegou":["#d4f0ec","#0b6e5f"],"em voo":["#e0ecff","#1f5fbf"],"aproximando":["#e0ecff","#1f5fbf"],"decolou":["#e0ecff","#1f5fbf"],"cancelado":["#fde2dc","#a3271a"],"cancelado?":["#fde2dc","#a3271a"],"desviado":["#fde2dc","#a3271a"],"atrasado":["#fff1d6","#9a5b00"]};
+    const nEsc=listaV.reduce((n,v)=>n+v.servs.length,0);
+    h+='<div class="card" style="padding:0;overflow-x:auto"><div style="padding:14px 16px 4px"><b>Chegadas do dia</b> <span style="font-size:.8rem;color:var(--muted)">· '+listaV.length+' voos · '+nEsc+' escalas'+(autoOn?' · 🛰 horário automático (AeroDataBox); se precisar, digite outro em "Chega às" e ele vale por cima':' · abra o voo no FlightAware e, se mudou, digite o horário novo em "Chega às"')+'</span></div><table class="tabela" style="min-width:900px"><thead><tr><th>VOO</th><th>PHOENIX</th><th>CHEGA ÀS</th><th>SITUAÇÃO</th><th>ESCALA · SERVIÇO</th><th>GUIA</th><th>MOTORISTA</th></tr></thead><tbody>'
+      +listaV.map(v=>{ const x=at[v.voo], auto=VA[v.voo]||null, manual=x&&x.por!=="automático", d=x?vMin(x.hora)-vMin(v.h):0;
+        const pill=!x?(auto&&auto.estimada?'<span class="pill" style="background:#d4f0ec;color:#0b6e5f">no horário</span>':'<span style="color:var(--muted);font-size:.8rem">—</span>'):d>0?'<span class="pill" style="background:#fde2dc;color:#a3271a">+'+d+' min</span>':d<0?'<span class="pill" style="background:#e0ecff;color:#1f5fbf">'+d+' min</span>':'<span class="pill" style="background:#d4f0ec;color:#0b6e5f">no horário</span>';
+        const sp=auto&&auto.statusPt?(()=>{ const c=stCor[auto.statusPt]||["#eef3f1","#44514d"]; return '<div style="margin-top:4px"><span class="pill" style="background:'+c[0]+';color:'+c[1]+';font-size:.72rem">'+esc(auto.statusPt)+'</span></div>'; })():'';
+        const info=auto?'<div style="font-size:.72rem;color:var(--muted);margin-top:3px">'+(auto.erro?'⚠ consulta falhou':'🛰 '+esc(auto.estimada||"?")+(auto.origem?' · de '+esc(auto.origem):''))+' · '+rmjHora(auto.em)+'</div>':'';
+        const pax=v.servs.reduce((n,s)=>n+(+s.pax||0),0), n=v.servs.length, rs=n>1?' rowspan="'+n+'"':'', topo=' style="vertical-align:top;border-top:2px solid var(--linha)"';
         const cf=(p,s)=>conf.some(c=>c.papel===p&&c.pessoa===String(s[p]||"").toUpperCase())?' <span style="color:#a3271a">⚠</span>':'';
-        return '<tr><td><a href="'+vooLink(v.voo)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--tinta)">'+esc(v.voo)+' ↗</a></td><td>'+esc(v.h||"")+'</td><td><input type="time" value="'+(x?x.hora:"")+'" onchange="vooAtraso(\''+esc(v.voo)+'\',this.value,\''+esc(v.h||"")+'\')" style="padding:4px 6px;border:1px solid var(--linha);border-radius:6px">'+(x?' <button class="btn mini sec" title="Voltar ao horário do Phoenix" onclick="vooAtraso(\''+esc(v.voo)+'\',\'\',\'\')">×</button>':'')+'</td><td>'+pill+'</td>'
-          +'<td>'+v.servs.map(s=>esc(s.servico)+(s.pax?' · '+s.pax+' pax':'')).join("<br>")+'</td><td>'+v.servs.map(s=>esc(titulo(s.guia||"—"))+cf("guia",s)).join("<br>")+'</td><td>'+v.servs.map(s=>esc(titulo(s.motorista||"—"))+cf("motorista",s)).join("<br>")+'</td></tr>'; }).join("")
+        const linhaS=(s,i)=>{ const st=i?'':' style="border-top:2px solid var(--linha)"'; return '<td'+st+'><b>'+esc(s.ro||"—")+'</b> · '+esc(s.servico)+(s.pax?' · '+s.pax+' pax':'')+'</td><td'+st+'>'+esc(titulo(s.guia||"—"))+cf("guia",s)+'</td><td'+st+'>'+esc(titulo(s.motorista||"—"))+cf("motorista",s)+'</td>'; };
+        const cabV='<td'+rs+topo+'><a href="'+vooLink(v.voo)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--tinta)">'+esc(v.voo)+' ↗</a><div style="margin-top:4px"><span class="pill" style="background:#eef3f1;font-size:.72rem">'+n+' escala'+(n>1?'s':'')+(pax?' · '+pax+' pax':'')+'</span></div></td><td'+rs+topo+'>'+esc(v.h||"")+'</td>'
+          +'<td'+rs+topo+'><input type="time" value="'+(manual?x.hora:"")+'" placeholder="'+(x?x.hora:"")+'" title="'+(x&&!manual?'Automático: '+x.hora+'. Digite outro horário só se souber que está errado.':'')+'" onchange="vooAtraso(\''+esc(v.voo)+'\',this.value,\''+esc(v.h||"")+'\')" style="padding:4px 6px;border:1px solid var(--linha);border-radius:6px">'+(manual?' <button class="btn mini sec" title="Apagar o que foi digitado" onclick="vooAtraso(\''+esc(v.voo)+'\',\'\',\'\')">×</button><div style="font-size:.72rem;color:var(--muted);margin-top:3px">digitado por '+esc(x.por||"")+'</div>':'')+info+'</td><td'+rs+topo+'>'+pill+sp+'</td>';
+        return v.servs.map((s,i)=>'<tr>'+(i?'':cabV)+linhaS(s,i)+'</tr>').join(""); }).join("")
       +'</tbody></table></div>';
     // linha do dia
     const papel=VOO.linha, ag=vAgenda(servs,papel), I0=240, I1=1440, W=(n)=>Math.max(0,Math.min(100,(n-I0)/(I1-I0)*100));
@@ -4293,6 +4298,12 @@
     if(!confirm("O robô vai entrar no Phoenix (Reservas > Escalar) e trocar "+(papel==="motorista"?"o motorista (com o carro dele)":"o guia")+" do serviço "+(x.servico||"")+" de "+titulo(x.de)+" para "+titulo(x.para)+".\n\nConfirma?")) return;
     try{ const j=await chamarVoo("roboTroca",{papel,ro}); Object.assign(VOO.d,{atrasos:j.atrasos,trocas:j.trocas}); vooDesenhar(); vooAcompanhar(); }catch(e){ alert(e.message); }
   }
+  // voos automáticos: recarrega a tela sozinha a cada 10 min (o servidor só consulta a API quando precisa)
+  let vooAutoTimer=null;
+  function vooAutoRecarregar(){ clearTimeout(vooAutoTimer); vooAutoTimer=setTimeout(async()=>{
+    if(!document.getElementById("vooCorpo")||VOO.data!==consHoje()) return;
+    try{ VOO.d=await chamarVoo("ler",{todos:true}); vooDesenhar(); }catch(_){}
+    vooAutoRecarregar(); },10*60e3); }
   let vooTimer=null;
   function vooAcompanhar(){ clearTimeout(vooTimer); vooTimer=setTimeout(async()=>{
     if(!document.getElementById("vooCorpo")) return;
@@ -4311,161 +4322,6 @@
 
 
   // ================= DESCONTOS (relatório semanal do robô de descontos) =================
-  // ======================= OPCIONAIS E PONTOS DE APOIO =======================
-  // Quantos pax de cada escala fizeram os opcionais / comeram no restaurante.
-  // O guia informa pelo app (Relatório > Passeios) e o ponto de apoio pelo link dele (apoio.html?k=...).
-  // Aqui a Central cruza os dois números com a escala do Phoenix e cadastra os pontos.
-  const API_OPC="https://us-central1-operacional-luck.cloudfunctions.net/opcionais";
-  const OPC={data:null,aba:"dia",filtro:"tudo",pontos:[],regs:[],linhas:null,todos:null};
-  async function chamarOpc(acao,dados){ const r=await fetch(API_OPC,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({acao,token:USUARIO.token,...dados})}); const j=await r.json(); if(sessaoExpirou(j)) throw new Error("sessão expirada"); if(!j.ok) throw new Error(j.erro||"Erro"); return j; }
-  const opcSa=(s)=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/\s+/g," ").trim();
-  const opcIdEsc=(e)=>String(e||"").replace(/[\/#?\s]+/g,"-").slice(0,80);
-  const opcAtende=(p,serv)=>p.ativo!==false&&(p.passeios||[]).some(x=>opcSa(x)&&opcSa(serv).includes(opcSa(x)));
-  const OPC_TIPOS=[["restaurante","🍽️ Restaurante"],["buggy","🏜️ Buggy"],["mergulho","🤿 Mergulho"],["passeio","⛵ Barco / jangada"],["outro","📍 Outro"]];
-  const opcIcone=(t)=>((OPC_TIPOS.find(x=>x[0]===t)||OPC_TIPOS[4])[1]).split(" ")[0];
-  const opcLink=(chave)=>location.origin+location.pathname.replace(/[^/]*$/,"")+"apoio.html?k="+chave;
-
-  function renderOpcionais(m){
-    if(!OPC.data) OPC.data=hojeISO();
-    cab(OPC.aba==="dia"?dataLonga(OPC.data):"Cadastro e links dos pontos",
-      (OPC.aba==="dia"?'<input type="date" value="'+OPC.data+'" onchange="OPC.data=this.value;renderOpcionais(document.getElementById(\'mainConteudo\'))" aria-label="Dia"><button class="btn sec" onclick="opcCarregar(true)">Atualizar</button>':'<button class="btn" onclick="opcFormPonto()">＋ Novo ponto de apoio</button>'));
-    m.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">'+segmento([["dia","Conferência do dia"],["pontos","Pontos de apoio"]],OPC.aba,"OPC.aba='$v';renderOpcionais(document.getElementById('mainConteudo'))")
-      +(OPC.aba==="dia"?'<span style="flex:1"></span>'+segmento([["tudo","Tudo"],["div","Divergências"],["pend","Pendentes"]],OPC.filtro,"OPC.filtro='$v';opcDesenhar()"):'')+'</div><div id="opcCorpo"><div class="card" style="color:var(--muted)">Carregando…</div></div>';
-    if(OPC.aba==="dia") opcCarregar(false); else opcPontos();
-  }
-  async function opcCarregar(forcar){
-    const data=OPC.data, box=document.getElementById("opcCorpo"); if(!box) return;
-    try{
-      const pegarEscala=async()=>{ if(!forcar&&ESC.cache&&ESC.cache[data]) return ESC.cache[data].linhas;
-        const r=await fetch(API_ESCALA,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data,token:USUARIO.token})}); const j=await r.json();
-        if(sessaoExpirou(j)) throw new Error("sessão expirada"); if(!j.ok) throw new Error(j.erro||"Erro ao ler a escala."); ESC.cache[data]={linhas:j.linhas,hora:new Date()}; return j.linhas; };
-      const [j,linhas]=await Promise.all([chamarOpc("dia",{data}),pegarEscala()]);
-      if(OPC.data!==data) return;
-      OPC.pontos=j.pontos; OPC.regs=j.registros; OPC.linhas=linhas; opcDesenhar();
-    }catch(e){ box.innerHTML='<div class="card" style="color:var(--alerta)">'+esc(e.message)+'</div>'; }
-  }
-  // monta as linhas da conferência: escala × ponto × opcional, com o que o guia e o ponto informaram
-  function opcMontar(){
-    const regs={}, usados=new Set();
-    OPC.regs.forEach(r=>regs[opcIdEsc(r.escala)+"|"+r.pontoId]=r);
-    const porEsc={};
-    for(const l of (OPC.linhas||[]).filter(l=>l.tipo==="TOUR"&&!l.auxiliar&&l.escala)){
-      const k=opcIdEsc(l.escala); if(!porEsc[k]) porEsc[k]={...l,pax:0}; porEsc[k].pax+=(l.pax||0); porEsc[k].guia=porEsc[k].guia||l.guia;
-    }
-    const linhas=[];
-    for(const [k,e] of Object.entries(porEsc)){
-      for(const p of OPC.pontos.filter(p=>opcAtende(p,e.servico))){
-        const r=regs[k+"|"+p.id]; if(r) usados.add(k+"|"+p.id);
-        linhas.push({esc:e,ponto:p,reg:r||null});
-      }
-    }
-    // o que foi informado e não bateu com nenhuma escala do Phoenix (avulso ou RO trocado)
-    const soltos=OPC.regs.filter(r=>!usados.has(opcIdEsc(r.escala)+"|"+r.pontoId)).map(r=>({esc:{escala:r.escala,servico:r.servico,guia:r.guia,motorista:r.motorista,veiculo:r.veiculo,pax:r.paxEscala},ponto:OPC.pontos.find(p=>p.id===r.pontoId)||{id:r.pontoId,nome:r.pontoNome,opcionais:[]},reg:r,solto:true}));
-    return linhas.concat(soltos).map(x=>{
-      const g=x.reg&&x.reg.guiaInfo, pi=x.reg&&x.reg.pontoInfo;
-      // item em R$ (ex.: restaurante informa o total): com preço por pessoa, estima os pax e confere com o guia; sem preço, só mostra
-      const ops=(x.ponto.opcionais||[]).map(o=>{ const gv=g?(g.itens||{})[o.id]:undefined, pv=pi?(pi.itens||{})[o.id]:undefined;
-        const valor=o.tipo==="valor", est=valor&&o.preco&&pv!=null?Math.round(pv/o.preco):null;
-        const st=gv==null&&pv==null?"nada":gv==null?"faltaGuia":pv==null?"faltaPonto":!valor?(gv===pv?"ok":"div"):est==null?"info":(est===gv?"ok":"div");
-        return {o,gv,pv,est,valor,st}; });
-      const st=ops.some(o=>o.st==="div")?"div":(!g&&!pi)?"nada":!g?"faltaGuia":!pi?"faltaPonto":ops.some(o=>o.st==="info")?"info":"ok";
-      return {...x,ops,st};
-    });
-  }
-  function opcDesenhar(){
-    const box=document.getElementById("opcCorpo"); if(!box||OPC.aba!=="dia") return;
-    if(!OPC.pontos.length){ box.innerHTML='<div class="em-breve"><div class="ic">🍽️</div><h3>Nenhum ponto de apoio cadastrado</h3><p>Cadastre o restaurante, o buggy, o mergulho… e em quais passeios cada um atende. Depois é só mandar o link para eles.</p><button class="btn" style="margin-top:14px" onclick="OPC.aba=\'pontos\';renderOpcionais(document.getElementById(\'mainConteudo\'))">Cadastrar pontos</button></div>'; return; }
-    const L=opcMontar();
-    const n=(s)=>L.filter(x=>x.st===s).length;
-    // pax por ponto/opcional: vale o número do ponto; se ele não informou, o do guia
-    const tot={}; L.forEach(x=>x.ops.forEach(o=>{ const k=x.ponto.nome+" · "+o.o.nome;
-      if(o.valor){ if(o.pv!=null) tot[k+" (R$)"]=(tot[k+" (R$)"]||0)+o.pv; if(o.gv!=null) tot[k+" (pax pelo guia)"]=(tot[k+" (pax pelo guia)"]||0)+o.gv; return; }
-      const v=o.pv!=null?o.pv:o.gv; if(v==null) return; tot[k]=(tot[k]||0)+v; }));
-    let h='<div class="cards-resumo"><div class="resumo"><div class="num">'+L.length+'</div><div class="lbl">Escalas × pontos</div></div><div class="resumo ok"><div class="num">'+(n("ok")+n("info"))+'</div><div class="lbl">Conferidas (guia = ponto)'+(n("info")?' · '+n("info")+' só com valor':'')+'</div></div><div class="resumo'+(n("div")?' alerta':'')+'"><div class="num">'+n("div")+'</div><div class="lbl">Divergências</div></div><div class="resumo"><div class="num">'+(n("faltaGuia")+n("faltaPonto")+n("nada"))+'</div><div class="lbl">Pendentes ('+n("faltaGuia")+' guia · '+n("faltaPonto")+' ponto)</div></div></div>';
-    if(Object.keys(tot).length) h+='<div class="card" style="padding:14px 18px"><b style="font-size:.85rem;color:var(--muted)">OPCIONAIS DO DIA</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+Object.entries(tot).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>'<span class="chip on" style="cursor:default">'+esc(k.replace(" (R$)",""))+': <b>'+(k.endsWith("(R$)")?brlD(v):v)+'</b></span>').join("")+'</div></div>';
-    let F=L; if(OPC.filtro==="div") F=L.filter(x=>x.st==="div"); if(OPC.filtro==="pend") F=L.filter(x=>!["ok","div","info"].includes(x.st));
-    if(!F.length){ box.innerHTML=h+'<div class="em-breve"><div class="ic">✅</div><h3>Nada aqui</h3><p>'+(L.length?'Nenhuma escala nesse filtro.':'Nenhum passeio do dia passa pelos pontos cadastrados.')+'</p></div>'; return; }
-    const ST={ok:["✓ Conferido","#e3f2ee","#0b4f44"],info:["✓ Informado (sem preço p/ conferir)","#e6edfb","#1e3a8a"],div:["⚠ Divergente","#fdecea","#c0392b"],faltaGuia:["Falta o guia","#fff4e0","#8a5a0c"],faltaPonto:["Falta o ponto","#fff4e0","#8a5a0c"],nada:["Ninguém informou","#f1f3f2","#6b7d79"]};
-    const cel=(o)=>{ const c=o.st==="div"?"color:var(--alerta);font-weight:800":o.st==="ok"?"color:var(--ok);font-weight:700":"";
-      if(o.valor) return '<div style="display:flex;justify-content:space-between;gap:8px;'+c+'"><span>'+esc(o.o.nome)+'</span><span style="white-space:nowrap;text-align:right">'+(o.gv==null?'—':o.gv+' pax')+' / '+(o.pv==null?'—':brlD(o.pv))+'</span></div>'
-        +(o.pv!=null&&(o.est!=null||o.gv>0)?'<div style="font-size:.72rem;color:var(--muted);text-align:right">'+(o.est!=null?'≈ '+o.est+' pax a '+brlD(o.o.preco)+(o.st==="div"?' ('+(o.est-o.gv>0?'+':'')+(o.est-o.gv)+')':''):'')+(o.est!=null&&o.gv>0?' · ':'')+(o.gv>0?brlD(o.pv/o.gv)+' por pax':'')+'</div>':'');
-      return '<div style="display:flex;justify-content:space-between;gap:8px;'+c+'"><span>'+esc(o.o.nome)+'</span><span style="white-space:nowrap">'+(o.gv==null?'—':o.gv)+' / '+(o.pv==null?'—':o.pv)+(o.st==="div"?' ('+(o.pv-o.gv>0?'+':'')+(o.pv-o.gv)+')':'')+'</span></div>'; };
-    const por={}; F.forEach(x=>{ const k=x.solto?"⚠ Informados sem escala correspondente no Phoenix":nomePasseio(x.esc.servico); (por[k]=por[k]||[]).push(x); });
-    h+='<style>.opc-tab{width:100%;border-collapse:collapse;font-size:.84rem}.opc-tab th{text-align:left;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--linha)}.opc-tab td{padding:10px;border-bottom:1px solid var(--linha);vertical-align:top}</style>';
-    for(const [nome,xs] of Object.entries(por).sort((a,b)=>a[0].startsWith("⚠")-b[0].startsWith("⚠")||a[0].localeCompare(b[0]))){
-      xs.sort((a,b)=>(a.esc.guia||"").localeCompare(b.esc.guia||""));
-      h+='<div class="card" style="padding:14px 8px 6px;overflow-x:auto"><h3 style="padding:0 10px;margin-bottom:8px">'+esc(nome.startsWith("⚠")?nome:titulo(nome))+'</h3><table class="opc-tab" style="min-width:720px"><thead><tr><th>Guia / carro</th><th>Pax</th><th>Ponto de apoio</th><th style="min-width:230px">Opcional · guia / ponto</th><th>Situação</th></tr></thead><tbody>'
-        +xs.map(x=>{ const s=ST[x.st]; const quando=(i)=>i?new Date(i.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
-          return '<tr><td><b>'+esc(titulo(x.esc.guia||"Sem guia"))+'</b>'+(x.reg&&x.reg.avulso?' <span class="chip" style="cursor:default;padding:2px 8px">avulso</span>':'')+'<div style="font-size:.76rem;color:var(--muted)">'+esc(titulo(x.esc.motorista||""))+(x.esc.veiculo?' · '+esc(String(x.esc.veiculo).toUpperCase()):'')+(x.esc.escala&&!/^avulso/.test(x.esc.escala)?' · RO '+esc(x.esc.escala):'')+'</div></td>'
-            +'<td>'+(x.esc.pax||"—")+'</td><td>'+opcIcone(x.ponto.tipo)+' '+esc(x.ponto.nome)+'</td><td>'+x.ops.map(cel).join("")
-            +((x.reg&&(x.reg.guiaInfo||{}).obs)?'<div style="font-size:.74rem;color:var(--muted)">Guia: '+esc(x.reg.guiaInfo.obs)+'</div>':'')+((x.reg&&(x.reg.pontoInfo||{}).obs)?'<div style="font-size:.74rem;color:var(--muted)">Ponto: '+esc(x.reg.pontoInfo.obs)+'</div>':'')+'</td>'
-            +'<td><span style="font-size:.72rem;font-weight:800;border-radius:6px;padding:3px 8px;white-space:nowrap;background:'+s[1]+';color:'+s[2]+'">'+s[0]+'</span><div style="font-size:.7rem;color:var(--muted);margin-top:4px">'+(x.reg&&x.reg.guiaInfo?'guia '+quando(x.reg.guiaInfo):'')+(x.reg&&x.reg.guiaInfo&&x.reg.pontoInfo?' · ':'')+(x.reg&&x.reg.pontoInfo?'ponto '+quando(x.reg.pontoInfo):'')+'</div></td></tr>'; }).join("")+'</tbody></table></div>';
-    }
-    h+='<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:.88rem">Baixar período</b><input type="date" id="opcIni" value="'+somaDia(OPC.data,-6)+'"><span style="color:var(--muted)">até</span><input type="date" id="opcFim" value="'+OPC.data+'"><button class="btn sec" onclick="opcCsv()">Baixar CSV</button><span style="font-size:.76rem;color:var(--muted)">Números: guia / ponto. Para fechar com os fornecedores.</span></div>';
-    box.innerHTML=h;
-  }
-  async function opcCsv(){
-    const ini=document.getElementById("opcIni").value, fim=document.getElementById("opcFim").value;
-    try{ const j=await chamarOpc("periodo",{inicio:ini,fim});
-      const L=[["Data","Passeio","Escala (RO)","Guia","Motorista","Veículo","Pax da escala","Ponto de apoio","Opcional","Guia informou (pax)","Ponto informou","Unidade do ponto","Pax estimado (valor ÷ preço)","Diferença em pax (ponto − guia)"]];
-      j.registros.sort((a,b)=>a.data.localeCompare(b.data)||String(a.servico).localeCompare(String(b.servico))).forEach(r=>{ const p=j.pontos.find(x=>x.id===r.pontoId)||{opcionais:[]};
-        p.opcionais.forEach(o=>{ const g=r.guiaInfo?(r.guiaInfo.itens||{})[o.id]:"", q=r.pontoInfo?(r.pontoInfo.itens||{})[o.id]:"";
-          const tem=(v)=>v!==""&&v!=null, val=o.tipo==="valor", est=val&&o.preco&&tem(q)?Math.round(q/o.preco):"", cmp=val?est:q;
-          L.push([dataBR(r.data),nomePasseio(r.servico),/^avulso/.test(r.escala)?"avulso":r.escala,titulo(r.guia||""),titulo(r.motorista||""),r.veiculo||"",r.paxEscala||"",r.pontoNome||p.nome,o.nome,tem(g)?g:"",tem(q)?(val?String(q.toFixed(2)).replace(".",","):q):"",val?"R$":"pax",est,(tem(g)&&tem(cmp))?cmp-g:""]); }); });
-      const csv="﻿"+L.map(l=>l.map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(";")).join("\n");
-      baixarArquivo("opcionais_"+ini+"_"+fim+".csv",new Blob([csv],{type:"text/csv"}));
-    }catch(e){ alert(e.message); }
-  }
-  // ---- cadastro dos pontos de apoio ----
-  async function opcPontos(){
-    const box=document.getElementById("opcCorpo"); if(!box) return;
-    try{ const j=await chamarOpc("pontos",{}); OPC.todos=j.pontos;
-      if(!j.pontos.length){ box.innerHTML='<div class="em-breve"><div class="ic">📍</div><h3>Nenhum ponto de apoio ainda</h3><p>Cadastre restaurantes, buggys, mergulho… Cada um ganha um link para informar quantos pax de cada guia foram atendidos.</p><button class="btn" style="margin-top:14px" onclick="opcFormPonto()">＋ Novo ponto de apoio</button></div>'; return; }
-      box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">'+j.pontos.map(p=>'<div class="card" style="margin:0;'+(p.ativo?'':'opacity:.55')+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-size:1.4rem">'+opcIcone(p.tipo)+'</div><b style="font-size:1rem;color:var(--tinta)">'+esc(p.nome)+'</b>'+(p.ativo?'':' <span class="chip" style="cursor:default">desativado</span>')+'</div><button class="btn sec mini" onclick="opcFormPonto(\''+p.id+'\')">Editar</button></div>'
-        +'<div style="font-size:.8rem;color:var(--muted);margin-top:8px">Passeios: <b style="color:var(--texto)">'+esc((p.passeios||[]).join(", "))+'</b></div>'
-        +'<div style="font-size:.8rem;color:var(--muted);margin-top:4px">Informa: <b style="color:var(--texto)">'+esc((p.opcionais||[]).map(o=>o.nome+(o.tipo==="valor"?" (R$"+(o.preco?" · "+brlD(o.preco)+"/pessoa":"")+")":" (pax)")).join(", "))+'</b></div>'
-        +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn mini" onclick="opcCopiar(\''+p.id+'\')">Copiar link</button>'
-        +(p.whatsapp?'<a class="btn sec mini" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+esc(p.whatsapp.length<=11?"55"+p.whatsapp:p.whatsapp)+'?text='+encodeURIComponent("Olá! Este é o link da Luck Receptivo para informar quantos pax de cada guia foram atendidos aí ("+p.nome+"):\n"+opcLink(p.chave))+'">Enviar no WhatsApp</a>':'')
-        +'<button class="btn sec mini" title="O link antigo para de funcionar" onclick="opcNovaChave(\''+p.id+'\')">Gerar link novo</button></div></div>').join("")+'</div>'
-        +'<p style="font-size:.78rem;color:var(--muted);margin-top:14px;line-height:1.5">O ponto vê só as escalas dos passeios dele e <b>não vê</b> o número que o guia informou: as duas contagens são independentes, e a divergência aparece na Conferência do dia.</p>';
-    }catch(e){ box.innerHTML='<div class="card" style="color:var(--alerta)">'+esc(e.message)+'</div>'; }
-  }
-  function opcCopiar(id){ const p=OPC.todos.find(x=>x.id===id); const t=opcLink(p.chave);
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert("Link copiado:\n"+t)).catch(()=>prompt("Copie o link:",t)); }
-  async function opcNovaChave(id){ if(!confirm("Gerar um link novo? O link antigo deste ponto para de funcionar.")) return;
-    try{ await chamarOpc("novaChave",{id}); opcPontos(); }catch(e){ alert(e.message); } }
-  function opcFormPonto(id){
-    const p=id?OPC.todos.find(x=>x.id===id):{nome:"",tipo:"restaurante",passeios:[],opcionais:[{nome:"Almoço"}],whatsapp:"",ativo:true};
-    OPC.form={...p,opcionais:(p.opcionais||[]).map(o=>({...o}))};
-    let f=document.getElementById("opcFundo"); if(f) f.remove();
-    f=document.createElement("div"); f.id="opcFundo"; f.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:flex-start;justify-content:center;padding:60px 12px;overflow:auto";
-    document.body.appendChild(f); opcFormDesenhar();
-  }
-  function opcFormDesenhar(){
-    const p=OPC.form, f=document.getElementById("opcFundo"); if(!f) return;
-    const inp='style="width:100%;padding:9px 11px;border:1.5px solid var(--linha);border-radius:9px;font:inherit"';
-    f.innerHTML='<div class="card" style="max-width:520px;width:100%;margin:0"><h3>'+(p.id?'Editar ponto de apoio':'Novo ponto de apoio')+'</h3>'
-      +'<div class="campo"><label>Nome</label><input id="opN" '+inp+' value="'+esc(p.nome)+'" placeholder="ex.: Restaurante Frutos do Mar"></div>'
-      +'<div class="campo"><label>Tipo</label><select id="opT" '+inp+'>'+OPC_TIPOS.map(([v,t])=>'<option value="'+v+'"'+(p.tipo===v?' selected':'')+'>'+t+'</option>').join("")+'</select></div>'
-      +'<div class="campo"><label>Em quais passeios atende (palavras do nome do passeio no Phoenix, separadas por vírgula)</label><input id="opP" '+inp+' value="'+esc((p.passeios||[]).join(", "))+'" placeholder="ex.: MARAGOGI, CARNEIROS"></div>'
-      +'<div class="campo"><label>O que ele informa (um item por opcional)</label>'+p.opcionais.map((o,k)=>'<div style="border:1px solid var(--linha);border-radius:10px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px"><input '+inp+' value="'+esc(o.nome)+'" oninput="OPC.form.opcionais['+k+'].nome=this.value" placeholder="ex.: Almoço"><button class="btn danger mini" onclick="opcFormLer();OPC.form.opcionais.splice('+k+',1);opcFormDesenhar()">✕</button></div>'
-        +'<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><select style="padding:7px 9px;border:1.5px solid var(--linha);border-radius:9px;font:inherit" onchange="opcFormLer();OPC.form.opcionais['+k+'].tipo=this.value;opcFormDesenhar()"><option value="qtd"'+(o.tipo!=="valor"?' selected':'')+'>Ponto informa quantidade de pax</option><option value="valor"'+(o.tipo==="valor"?' selected':'')+'>Ponto informa valor total (R$)</option></select>'
-        +(o.tipo==="valor"?'<span style="font-size:.78rem;color:var(--muted)">Preço por pessoa R$</span><input style="width:90px;padding:7px 9px;border:1.5px solid var(--linha);border-radius:9px;font:inherit" inputmode="decimal" value="'+(o.preco!=null?esc(String(o.preco).replace(".",",")):"")+'" placeholder="opcional" oninput="OPC.form.opcionais['+k+'].preco=this.value">':'')+'</div>'
-        +(o.tipo==="valor"?'<div style="font-size:.72rem;color:var(--muted);margin-top:4px">Com o preço por pessoa, o sistema calcula quantos pax o valor representa e confere com o guia. Sem preço, só mostra o valor e o R$ por pax.</div>':'')+'</div>').join("")
-      +'<button class="btn sec mini" onclick="opcFormLer();OPC.form.opcionais.push({nome:\'\',tipo:\'qtd\'});opcFormDesenhar()">＋ Item</button></div>'
-      +'<div class="campo"><label>WhatsApp do responsável (para enviar o link)</label><input id="opW" '+inp+' value="'+esc(p.whatsapp||"")+'" placeholder="ex.: 81999998888"></div>'
-      +'<label style="display:flex;gap:8px;align-items:center;font-size:.85rem;margin:6px 0 14px"><input type="checkbox" id="opA" '+(p.ativo!==false?'checked':'')+'> Ativo (link funcionando)</label>'
-      +'<div id="opErro" style="color:var(--alerta);font-size:.84rem;margin-bottom:8px"></div>'
-      +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec" onclick="document.getElementById(\'opcFundo\').remove()">Cancelar</button><button class="btn" id="opSalvar" onclick="opcFormSalvar()">Salvar</button></div></div>';
-  }
-  function opcFormLer(){ const v=(id)=>{ const el=document.getElementById(id); return el?el.value:""; }, p=OPC.form;
-    p.nome=v("opN"); p.tipo=v("opT"); p.passeios=v("opP").split(",").map(s=>s.trim()).filter(Boolean); p.whatsapp=v("opW"); const a=document.getElementById("opA"); p.ativo=a?a.checked:true; }
-  async function opcFormSalvar(){
-    opcFormLer(); const b=document.getElementById("opSalvar"); b.disabled=true;
-    try{ await chamarOpc("salvarPonto",{ponto:OPC.form}); document.getElementById("opcFundo").remove(); opcPontos(); }
-    catch(e){ document.getElementById("opErro").textContent=e.message; b.disabled=false; }
-  }
-
   const API_RELDESC="https://us-central1-operacional-luck.cloudfunctions.net/relDescontos";
   const DSC={ ini:null, d:null, ver:"quem" };
   function dscSegunda(iso){ const d=new Date(iso+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)); return d.toISOString().slice(0,10); }
