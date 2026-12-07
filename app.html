@@ -284,7 +284,7 @@ async function telaRel(){
     S.relServs=servs; S.relSalvo=(rel&&rel.relatorio)||null; S.relAbrir={}; S.relVendas=vend; S.relItens={}; S.relInter=(S.relSalvo&&S.relSalvo.intercorrencias)||[];
     (S.relSalvo&&S.relSalvo.itens||[]).forEach(i=>S.relItens[i.ro]=i);
     S.relVendaDia=S.relSalvo&&S.relSalvo.vendaDia!=null?S.relSalvo.vendaDia:""; S.relPos=(S.relSalvo&&S.relSalvo.posVendas)||[];
-    desenharRel();
+    desenharRel(); carregarOpc();
     if(antigo){ const dt=new Date(S.relDia+"T12:00:00");
       box.insertAdjacentHTML("afterbegin",'<div class="card obs" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span><b>Relatório de '+SEMX[dt.getDay()]+', '+dd(S.relDia)+'</b><br><span class="peq">Aberto pelo Histórico. Se corrigir e enviar, a Central vê que foi alterado depois do prazo.</span></span><button class="mini" onclick="mudarRelDia(hoje())">Voltar para hoje</button></div>'); }
   }catch(e){ box.innerHTML='<div class="card erro">'+esc(e.message)+'</div>'; }
@@ -314,11 +314,13 @@ function desenharRel(){
         +'<input type="text" inputmode="numeric" placeholder="REC de idioma (se teve)" value="'+esc(it.recIdioma||"")+'" oninput="S.relItens[\''+l.ro+'\'].recIdioma=this.value">'
         +'<input type="text" placeholder="Observação (opcional)" value="'+esc(it.obs||"")+'" oninput="S.relItens[\''+l.ro+'\'].obs=this.value"></div>'; }
   }
+  S.relPasseios=passeios;
   if(passeios.length){
-    h+='<h3 class="tit" style="margin:16px 2px 4px">Passeios</h3><p class="peq muted" style="margin:0 2px 8px">Só registre se aconteceu algo fora do normal.</p>';
+    h+='<h3 class="tit" style="margin:16px 2px 4px">Passeios</h3><p class="peq muted" style="margin:0 2px 8px">Informe os opcionais do seu carro. Intercorrência, só se aconteceu algo fora do normal.</p>';
     for(const l of passeios){ const inter=S.relInter.find(x=>x.ro===l.ro);
       h+='<div class="card" style="border-left:5px solid var(--passeio)"><span class="tag" style="color:var(--passeio)">PASSEIO</span><div style="font-weight:900">'+esc(tit(l.servico))+'</div>'
         +(inter?'<div class="obs" style="margin-top:8px">⚠️ '+esc(inter.tipo)+': '+esc(inter.texto)+'</div>':'')
+        +'<div id="opc'+S.relPasseios.indexOf(l)+'">'+opcHtml(l)+'</div>'
         +'<button class="mini" style="margin-top:10px" onclick="intercorrencia(\''+l.ro+'\','+JSON.stringify(l.servico).replace(/"/g,"&quot;")+')">'+(inter?'Editar intercorrência':'Registrar intercorrência')+'</button></div>'; }
   }
   // vendas do dia (Phoenix)
@@ -404,6 +406,42 @@ function posVenda(){
   document.getElementById("pvOk").onclick=()=>{ const g=(id)=>document.getElementById(id).value.trim();
     const valor=parseFloat(String(g("pvValor")).replace(",",".")); if(!(valor>0)){ alert("Informe o valor vendido."); return; }
     S.relPos=(S.relPos||[]).concat([{rec:"",cliente:g("pvCli"),dataServico:"",valor,obs:g("pvObs")}]); f.remove(); desenharRel(); };
+}
+// ---- opcionais / restaurante por escala (quantos pax do seu carro fizeram) ----
+// carrega em segundo plano: a tela do relatório aparece na hora e os pontos de apoio entram em seguida
+async function carregarOpc(){
+  const dia=S.relDia, ps=(S.relPasseios||[]); S.opc={}; S.opcTimer=S.opcTimer||{};
+  if(!ps.length||dia>hoje()) return;
+  try{ const j=await api("opcVer",{data:dia,escalas:ps.map(l=>({ro:l.ro,servico:l.servico}))}); if(!j.ok||S.relDia!==dia) return;
+    j.escalas.forEach(e=>S.opc[e.ro]=e.pontos); ps.forEach((l,i)=>{ const el=document.getElementById("opc"+i); if(el) el.innerHTML=opcHtml(l); });
+  }catch(e){}
+}
+function opcHtml(l){
+  const pts=(S.opc||{})[l.ro]; if(!pts||!pts.length) return "";
+  const i=S.relPasseios.indexOf(l), pax=l.pax!=null?l.pax:(l.reservas||[]).reduce((s,r)=>s+(r.pax||0),0);
+  return '<div style="background:var(--claro);border-radius:12px;padding:10px 12px;margin-top:10px"><div class="peq" style="font-weight:900">Opcionais e restaurante</div><div class="peq muted" style="margin-bottom:4px">Quantos dos seus '+pax+' pax fizeram cada um? Salva sozinho.</div>'
+    +pts.map((p,k)=>{ const it=p._rasc||(p.guiaInfo||{}).itens||{};
+      return '<div style="padding-top:8px;margin-top:6px;border-top:1px solid var(--linha)"><b class="peq">'+esc(p.nome)+'</b>'
+        +p.opcionais.map(o=>'<div style="display:flex;align-items:center;gap:8px;padding:5px 0"><span style="flex:1;font-size:14px;font-weight:700">'+esc(o.nome)+'</span>'
+          +'<button class="mini" style="width:40px;height:40px;font-size:18px;padding:0" aria-label="Menos" onclick="opcPasso('+i+','+k+',\''+o.id+'\',-1)">−</button>'
+          +'<input type="number" inputmode="numeric" min="0" id="oq'+i+'_'+k+'_'+o.id+'" value="'+(it[o.id]!=null?it[o.id]:"")+'" placeholder="0" oninput="opcMudou('+i+','+k+')" style="width:56px;height:40px;text-align:center;border:1.5px solid var(--borda);border-radius:10px;font:inherit;font-size:17px;font-weight:900;background:#fff">'
+          +'<button class="mini" style="width:40px;height:40px;font-size:18px;padding:0" aria-label="Mais" onclick="opcPasso('+i+','+k+',\''+o.id+'\',1)">+</button></div>').join("")
+        +'<div class="peq" id="os'+i+'_'+k+'" style="font-weight:800">'+opcStatus(p,pax)+'</div></div>'; }).join("")+'</div>';
+}
+function opcStatus(p,pax){
+  if(!p.guiaInfo) return '<span class="muted">Ainda não informado</span>';
+  const mx=Math.max(0,...Object.values(p.guiaInfo.itens||{}));
+  return '<span style="color:#0b6e5f">✓ Salvo às '+new Date(p.guiaInfo.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+'</span>'+(pax&&mx>pax?' <span style="color:var(--aviso)">· maior que os pax do carro</span>':'');
+}
+function opcPasso(i,k,op,d){ const el=document.getElementById("oq"+i+"_"+k+"_"+op); el.value=Math.max(0,(parseInt(el.value,10)||0)+d); opcMudou(i,k); }
+function opcMudou(i,k){ const l=S.relPasseios[i], p=S.opc[l.ro][k]; p._rasc={}; p.opcionais.forEach(o=>{ const el=document.getElementById("oq"+i+"_"+k+"_"+o.id); p._rasc[o.id]=parseInt(el&&el.value,10)||0; }); const s=document.getElementById("os"+i+"_"+k); if(s) s.innerHTML='<span class="muted">Salvando…</span>'; clearTimeout(S.opcTimer[i+"_"+k]); S.opcTimer[i+"_"+k]=setTimeout(()=>opcSalvar(i,k),900); }
+async function opcSalvar(i,k){
+  const l=S.relPasseios[i], p=S.opc[l.ro][k], itens={}, s=document.getElementById("os"+i+"_"+k);
+  const pax=l.pax!=null?l.pax:(l.reservas||[]).reduce((t,r)=>t+(r.pax||0),0);
+  p.opcionais.forEach(o=>{ const el=document.getElementById("oq"+i+"_"+k+"_"+o.id); itens[o.id]=parseInt(el&&el.value,10)||0; });
+  try{ const j=await api("opcSalvar",{data:S.relDia,ro:l.ro,servico:l.servico,pax,motorista:l.motorista||"",veiculo:l.veiculo||"",pontoId:p.id,itens}); if(!j.ok) throw new Error(j.erro);
+    p.guiaInfo=j.guiaInfo; p._rasc=null; if(s) s.innerHTML=opcStatus(p,pax);
+  }catch(e){ if(s) s.innerHTML='<span style="color:var(--alerta)">Não salvou: '+esc(e.message)+'</span> <button class="mini" onclick="opcSalvar('+i+','+k+')">Tentar de novo</button>'; }
 }
 function intercorrencia(ro,servico){
   const atual=S.relInter.find(x=>x.ro===ro)||{};
