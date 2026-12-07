@@ -4153,6 +4153,7 @@
   function vDesloc(a,b){ if(!a||!b||a===b) return 0; return VOO_DESLOC[a+"|"+b]||VOO_DESLOC[b+"|"+a]||60; }
   const vNomeReg={RE:"Recife",PT:"Porto",CB:"Cabo",MG:"Maragogi"};
   // monta os serviços do dia com início/fim (já com atraso e trocas aplicados)
+  const vNormVoo=(c)=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   function vServicos(){
     const D=VOO.d, at=D.atrasos||{}, tr=D.trocas||{};
     return (D.todos||[]).filter(s=>!/GARAGEM/i.test(s.servico)).map(s=>{
@@ -4163,7 +4164,7 @@
       const iniGuia=vMin(s.apresentacao)!=null&&vMin(s.apresentacao)<=(a||9999)?vMin(s.apresentacao):a;
       // atraso: voo do serviço com hora nova informada
       let delta=0, vooAt=null;
-      for(const v of s.voos||[]){ const [cod,h]=v.split("|"); const x=at[String(cod).toUpperCase().replace(/\s+/g,"")]; if(x&&vMin(h)!=null){ const dd=vMin(x.hora)-vMin(h); if(Math.abs(dd)>Math.abs(delta)){ delta=dd; vooAt={voo:cod,previsto:h,hora:x.hora}; } } }
+      for(const v of s.voos||[]){ const [cod,h0]=v.split("|"); const x=at[vNormVoo(cod)]; const h=h0&&h0!=="00:00"?h0:(x&&x.previsto)||""; if(x&&vMin(h)!=null){ const dd=vMin(x.hora)-vMin(h); if(Math.abs(dd)>Math.abs(delta)){ delta=dd; vooAt={voo:cod,previsto:h,hora:x.hora}; } } }
       const desloca=t==="IN"&&delta;
       const o={...s, reg, regIni:t==="IN"?"RE":reg, regFim:t==="OUT"?"RE":reg,
         a:a!=null&&desloca?a+delta:a, f:f!=null&&desloca?f+delta:f,
@@ -4240,7 +4241,7 @@
     const box=document.getElementById("vooCorpo"), D=VOO.d; if(!box||!D) return;
     const servs=vServicos(), conf=vConflitos(servs), at=D.atrasos||{}, tr=D.trocas||{};
     const ins=servs.filter(s=>s.tipo==="IN");
-    const voos={}; for(const s of (D.todos||[]).filter(x=>String(x.tipo).toUpperCase()==="IN")) for(const v of s.voos||[]){ const [cod,h]=v.split("|"); const k=String(cod).toUpperCase().replace(/\s+/g,""); if(!k) continue; (voos[k]=voos[k]||{voo:k,h,servs:[]}).servs.push(servs.find(x=>x.ro===s.ro)||s); }
+    const voos={}; for(const s of (D.todos||[]).filter(x=>String(x.tipo).toUpperCase()==="IN")) for(const v of s.voos||[]){ const [cod,h0]=v.split("|"); const k=vNormVoo(cod); if(!k) continue; const h=h0&&h0!=="00:00"?h0:((D.voosAuto||{})[k]||{}).prevista||""; (voos[k]=voos[k]||{voo:k,h,hApi:!(h0&&h0!=="00:00")&&!!h,servs:[]}).servs.push(servs.find(x=>x.ro===s.ro)||s); }
     const listaV=Object.values(voos).sort((a,b)=>(vMin(a.h)||0)-(vMin(b.h)||0));
     const pendT=Object.entries(tr).filter(([k,x])=>!x.phoenix);
     let h='<div class="cards-resumo"><div class="resumo"><div class="num">'+listaV.length+'</div><div class="lbl">Voos de chegada</div></div>'
@@ -4265,7 +4266,7 @@
     const VA=D.voosAuto||{}, autoOn=Object.keys(VA).length>0;
     const stCor={"pousou":["#d4f0ec","#0b6e5f"],"chegou":["#d4f0ec","#0b6e5f"],"em voo":["#e0ecff","#1f5fbf"],"aproximando":["#e0ecff","#1f5fbf"],"decolou":["#e0ecff","#1f5fbf"],"cancelado":["#fde2dc","#a3271a"],"cancelado?":["#fde2dc","#a3271a"],"desviado":["#fde2dc","#a3271a"],"atrasado":["#fff1d6","#9a5b00"]};
     const nEsc=listaV.reduce((n,v)=>n+v.servs.length,0);
-    h+='<div class="card" style="padding:0;overflow-x:auto"><div style="padding:14px 16px 4px"><b>Chegadas do dia</b> <span style="font-size:.8rem;color:var(--muted)">· '+listaV.length+' voos · '+nEsc+' escalas'+(autoOn?' · 🛰 horário automático (AeroDataBox); se precisar, digite outro em "Chega às" e ele vale por cima':' · abra o voo no FlightAware e, se mudou, digite o horário novo em "Chega às"')+'</span></div><table class="tabela" style="min-width:900px"><thead><tr><th>VOO</th><th>PHOENIX</th><th>CHEGA ÀS</th><th>SITUAÇÃO</th><th>ESCALA · SERVIÇO</th><th>GUIA</th><th>MOTORISTA</th></tr></thead><tbody>'
+    h+='<div class="card" style="padding:0;overflow-x:auto"><div style="padding:14px 16px 4px"><b>Chegadas do dia</b> <span style="font-size:.8rem;color:var(--muted)">· '+listaV.length+' voos · '+nEsc+' escalas'+'</span>'+vooAutoStatus(D.voosAutoInfo||{},autoOn,listaV)+'</div><table class="tabela" style="min-width:900px"><thead><tr><th>VOO</th><th>PHOENIX</th><th>CHEGA ÀS</th><th>SITUAÇÃO</th><th>ESCALA · SERVIÇO</th><th>GUIA</th><th>MOTORISTA</th></tr></thead><tbody>'
       +listaV.map(v=>{ const x=at[v.voo], auto=VA[v.voo]||null, manual=x&&x.por!=="automático", d=x?vMin(x.hora)-vMin(v.h):0;
         const pill=!x?(auto&&auto.estimada?'<span class="pill" style="background:#d4f0ec;color:#0b6e5f">no horário</span>':'<span style="color:var(--muted);font-size:.8rem">—</span>'):d>0?'<span class="pill" style="background:#fde2dc;color:#a3271a">+'+d+' min</span>':d<0?'<span class="pill" style="background:#e0ecff;color:#1f5fbf">'+d+' min</span>':'<span class="pill" style="background:#d4f0ec;color:#0b6e5f">no horário</span>';
         const sp=auto&&auto.statusPt?(()=>{ const c=stCor[auto.statusPt]||["#eef3f1","#44514d"]; return '<div style="margin-top:4px"><span class="pill" style="background:'+c[0]+';color:'+c[1]+';font-size:.72rem">'+esc(auto.statusPt)+'</span></div>'; })():'';
@@ -4273,7 +4274,7 @@
         const pax=v.servs.reduce((n,s)=>n+(+s.pax||0),0), n=v.servs.length, rs=n>1?' rowspan="'+n+'"':'', topo=' style="vertical-align:top;border-top:2px solid var(--linha)"';
         const cf=(p,s)=>conf.some(c=>c.papel===p&&c.pessoa===String(s[p]||"").toUpperCase())?' <span style="color:#a3271a">⚠</span>':'';
         const linhaS=(s,i)=>{ const st=i?'':' style="border-top:2px solid var(--linha)"'; return '<td'+st+'><b>'+esc(s.ro||"—")+'</b> · '+esc(s.servico)+(s.pax?' · '+s.pax+' pax':'')+'</td><td'+st+'>'+esc(titulo(s.guia||"—"))+cf("guia",s)+'</td><td'+st+'>'+esc(titulo(s.motorista||"—"))+cf("motorista",s)+'</td>'; };
-        const cabV='<td'+rs+topo+'><a href="'+vooLink(v.voo)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--tinta)">'+esc(v.voo)+' ↗</a><div style="margin-top:4px"><span class="pill" style="background:#eef3f1;font-size:.72rem">'+n+' escala'+(n>1?'s':'')+(pax?' · '+pax+' pax':'')+'</span></div></td><td'+rs+topo+'>'+esc(v.h||"")+'</td>'
+        const cabV='<td'+rs+topo+'><a href="'+vooLink(v.voo)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--tinta)">'+esc(v.voo)+' ↗</a><div style="margin-top:4px"><span class="pill" style="background:#eef3f1;font-size:.72rem">'+n+' escala'+(n>1?'s':'')+(pax?' · '+pax+' pax':'')+'</span></div></td><td'+rs+topo+'>'+(v.h?esc(v.h)+(v.hApi?'<div style="font-size:.7rem;color:var(--muted)">sem hora no Phoenix · previsto da API</div>':''):'<span style="color:var(--muted)">—</span>')+'</td>'
           +'<td'+rs+topo+'><input type="time" value="'+(manual?x.hora:"")+'" placeholder="'+(x?x.hora:"")+'" title="'+(x&&!manual?'Automático: '+x.hora+'. Digite outro horário só se souber que está errado.':'')+'" onchange="vooAtraso(\''+esc(v.voo)+'\',this.value,\''+esc(v.h||"")+'\')" style="padding:4px 6px;border:1px solid var(--linha);border-radius:6px">'+(manual?' <button class="btn mini sec" title="Apagar o que foi digitado" onclick="vooAtraso(\''+esc(v.voo)+'\',\'\',\'\')">×</button><div style="font-size:.72rem;color:var(--muted);margin-top:3px">digitado por '+esc(x.por||"")+'</div>':'')+info+'</td><td'+rs+topo+'>'+pill+sp+'</td>';
         return v.servs.map((s,i)=>'<tr>'+(i?'':cabV)+linhaS(s,i)+'</tr>').join(""); }).join("")
       +'</tbody></table></div>';
@@ -4286,6 +4287,13 @@
       +'<div></div><div style="display:flex;justify-content:space-between;color:var(--muted)">'+["04h","08h","12h","16h","20h","24h"].map(x=>'<span>'+x+'</span>').join("")+'</div></div></div>';
     h+='<div style="font-size:.75rem;color:var(--muted);margin-top:-4px">Estrada usada no cálculo: Recife–Porto '+VOO_DESLOC["RE|PT"]+' min · Recife–Cabo '+VOO_DESLOC["RE|CB"]+' · Porto–Cabo '+VOO_DESLOC["PT|CB"]+' · Porto–Maragogi '+VOO_DESLOC["PT|MG"]+' · Recife–Maragogi '+VOO_DESLOC["RE|MG"]+'. Só aparece quem está na escala do dia.</div>';
     box.innerHTML=h;
+  }
+  function vooAutoStatus(I,autoOn,listaV){
+    const casou=listaV.filter(v=>(VOO.d.voosAuto||{})[v.voo]).length;
+    if(I.soHoje) return '<div style="font-size:.8rem;color:var(--muted);margin-top:4px">🛰 O horário automático é só para hoje. Para amanhã, digite em "Chega às" se souber de mudança.</div>';
+    if(I.erro) return '<div style="font-size:.8rem;color:#a3271a;margin-top:4px">⚠ Horário automático não funcionou: '+esc(I.erro)+'. Enquanto isso, digite em "Chega às".</div>';
+    if(!autoOn&&!I.em) return '<div style="font-size:.8rem;color:var(--muted);margin-top:4px">🛰 Horário automático ainda não consultou. Clique em Atualizar.</div>';
+    return '<div style="font-size:.8rem;color:var(--muted);margin-top:4px">🛰 Horário automático (AeroDataBox) · '+casou+' de '+listaV.length+' voos encontrados no painel de Recife'+(I.em?' · atualizado às '+rmjHora(I.em):'')+(I.janela?' ('+esc(I.janela)+')':'')+'. Digitar em "Chega às" vale por cima.</div>';
   }
   function vooRobo(x){
     const r=x.robo||{};
