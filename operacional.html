@@ -4363,9 +4363,12 @@
     const soltos=OPC.regs.filter(r=>!usados.has(opcIdEsc(r.escala)+"|"+r.pontoId)).map(r=>({esc:{escala:r.escala,servico:r.servico,guia:r.guia,motorista:r.motorista,veiculo:r.veiculo,pax:r.paxEscala},ponto:OPC.pontos.find(p=>p.id===r.pontoId)||{id:r.pontoId,nome:r.pontoNome,opcionais:[]},reg:r,solto:true}));
     return linhas.concat(soltos).map(x=>{
       const g=x.reg&&x.reg.guiaInfo, pi=x.reg&&x.reg.pontoInfo;
+      // item em R$ (ex.: restaurante informa o total): com preço por pessoa, estima os pax e confere com o guia; sem preço, só mostra
       const ops=(x.ponto.opcionais||[]).map(o=>{ const gv=g?(g.itens||{})[o.id]:undefined, pv=pi?(pi.itens||{})[o.id]:undefined;
-        return {o,gv,pv,st:gv==null&&pv==null?"nada":gv==null?"faltaGuia":pv==null?"faltaPonto":gv===pv?"ok":"div"}; });
-      const st=ops.some(o=>o.st==="div")?"div":(!g&&!pi)?"nada":!g?"faltaGuia":!pi?"faltaPonto":"ok";
+        const valor=o.tipo==="valor", est=valor&&o.preco&&pv!=null?Math.round(pv/o.preco):null;
+        const st=gv==null&&pv==null?"nada":gv==null?"faltaGuia":pv==null?"faltaPonto":!valor?(gv===pv?"ok":"div"):est==null?"info":(est===gv?"ok":"div");
+        return {o,gv,pv,est,valor,st}; });
+      const st=ops.some(o=>o.st==="div")?"div":(!g&&!pi)?"nada":!g?"faltaGuia":!pi?"faltaPonto":ops.some(o=>o.st==="info")?"info":"ok";
       return {...x,ops,st};
     });
   }
@@ -4375,19 +4378,23 @@
     const L=opcMontar();
     const n=(s)=>L.filter(x=>x.st===s).length;
     // pax por ponto/opcional: vale o número do ponto; se ele não informou, o do guia
-    const tot={}; L.forEach(x=>x.ops.forEach(o=>{ const v=o.pv!=null?o.pv:o.gv; if(v==null) return; const k=x.ponto.nome+" · "+o.o.nome; tot[k]=(tot[k]||0)+v; }));
-    let h='<div class="cards-resumo"><div class="resumo"><div class="num">'+L.length+'</div><div class="lbl">Escalas × pontos</div></div><div class="resumo ok"><div class="num">'+n("ok")+'</div><div class="lbl">Conferidas (guia = ponto)</div></div><div class="resumo'+(n("div")?' alerta':'')+'"><div class="num">'+n("div")+'</div><div class="lbl">Divergências</div></div><div class="resumo"><div class="num">'+(n("faltaGuia")+n("faltaPonto")+n("nada"))+'</div><div class="lbl">Pendentes ('+n("faltaGuia")+' guia · '+n("faltaPonto")+' ponto)</div></div></div>';
-    if(Object.keys(tot).length) h+='<div class="card" style="padding:14px 18px"><b style="font-size:.85rem;color:var(--muted)">PAX NOS OPCIONAIS DO DIA</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<span class="chip on" style="cursor:default">'+esc(k)+': <b>'+v+'</b></span>').join("")+'</div></div>';
-    let F=L; if(OPC.filtro==="div") F=L.filter(x=>x.st==="div"); if(OPC.filtro==="pend") F=L.filter(x=>x.st!=="ok"&&x.st!=="div");
+    const tot={}; L.forEach(x=>x.ops.forEach(o=>{ const k=x.ponto.nome+" · "+o.o.nome;
+      if(o.valor){ if(o.pv!=null) tot[k+" (R$)"]=(tot[k+" (R$)"]||0)+o.pv; if(o.gv!=null) tot[k+" (pax pelo guia)"]=(tot[k+" (pax pelo guia)"]||0)+o.gv; return; }
+      const v=o.pv!=null?o.pv:o.gv; if(v==null) return; tot[k]=(tot[k]||0)+v; }));
+    let h='<div class="cards-resumo"><div class="resumo"><div class="num">'+L.length+'</div><div class="lbl">Escalas × pontos</div></div><div class="resumo ok"><div class="num">'+(n("ok")+n("info"))+'</div><div class="lbl">Conferidas (guia = ponto)'+(n("info")?' · '+n("info")+' só com valor':'')+'</div></div><div class="resumo'+(n("div")?' alerta':'')+'"><div class="num">'+n("div")+'</div><div class="lbl">Divergências</div></div><div class="resumo"><div class="num">'+(n("faltaGuia")+n("faltaPonto")+n("nada"))+'</div><div class="lbl">Pendentes ('+n("faltaGuia")+' guia · '+n("faltaPonto")+' ponto)</div></div></div>';
+    if(Object.keys(tot).length) h+='<div class="card" style="padding:14px 18px"><b style="font-size:.85rem;color:var(--muted)">OPCIONAIS DO DIA</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+Object.entries(tot).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>'<span class="chip on" style="cursor:default">'+esc(k.replace(" (R$)",""))+': <b>'+(k.endsWith("(R$)")?brlD(v):v)+'</b></span>').join("")+'</div></div>';
+    let F=L; if(OPC.filtro==="div") F=L.filter(x=>x.st==="div"); if(OPC.filtro==="pend") F=L.filter(x=>!["ok","div","info"].includes(x.st));
     if(!F.length){ box.innerHTML=h+'<div class="em-breve"><div class="ic">✅</div><h3>Nada aqui</h3><p>'+(L.length?'Nenhuma escala nesse filtro.':'Nenhum passeio do dia passa pelos pontos cadastrados.')+'</p></div>'; return; }
-    const ST={ok:["✓ Conferido","#e3f2ee","#0b4f44"],div:["⚠ Divergente","#fdecea","#c0392b"],faltaGuia:["Falta o guia","#fff4e0","#8a5a0c"],faltaPonto:["Falta o ponto","#fff4e0","#8a5a0c"],nada:["Ninguém informou","#f1f3f2","#6b7d79"]};
+    const ST={ok:["✓ Conferido","#e3f2ee","#0b4f44"],info:["✓ Informado (sem preço p/ conferir)","#e6edfb","#1e3a8a"],div:["⚠ Divergente","#fdecea","#c0392b"],faltaGuia:["Falta o guia","#fff4e0","#8a5a0c"],faltaPonto:["Falta o ponto","#fff4e0","#8a5a0c"],nada:["Ninguém informou","#f1f3f2","#6b7d79"]};
     const cel=(o)=>{ const c=o.st==="div"?"color:var(--alerta);font-weight:800":o.st==="ok"?"color:var(--ok);font-weight:700":"";
+      if(o.valor) return '<div style="display:flex;justify-content:space-between;gap:8px;'+c+'"><span>'+esc(o.o.nome)+'</span><span style="white-space:nowrap;text-align:right">'+(o.gv==null?'—':o.gv+' pax')+' / '+(o.pv==null?'—':brlD(o.pv))+'</span></div>'
+        +(o.pv!=null&&(o.est!=null||o.gv>0)?'<div style="font-size:.72rem;color:var(--muted);text-align:right">'+(o.est!=null?'≈ '+o.est+' pax a '+brlD(o.o.preco)+(o.st==="div"?' ('+(o.est-o.gv>0?'+':'')+(o.est-o.gv)+')':''):'')+(o.est!=null&&o.gv>0?' · ':'')+(o.gv>0?brlD(o.pv/o.gv)+' por pax':'')+'</div>':'');
       return '<div style="display:flex;justify-content:space-between;gap:8px;'+c+'"><span>'+esc(o.o.nome)+'</span><span style="white-space:nowrap">'+(o.gv==null?'—':o.gv)+' / '+(o.pv==null?'—':o.pv)+(o.st==="div"?' ('+(o.pv-o.gv>0?'+':'')+(o.pv-o.gv)+')':'')+'</span></div>'; };
     const por={}; F.forEach(x=>{ const k=x.solto?"⚠ Informados sem escala correspondente no Phoenix":nomePasseio(x.esc.servico); (por[k]=por[k]||[]).push(x); });
     h+='<style>.opc-tab{width:100%;border-collapse:collapse;font-size:.84rem}.opc-tab th{text-align:left;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--linha)}.opc-tab td{padding:10px;border-bottom:1px solid var(--linha);vertical-align:top}</style>';
     for(const [nome,xs] of Object.entries(por).sort((a,b)=>a[0].startsWith("⚠")-b[0].startsWith("⚠")||a[0].localeCompare(b[0]))){
       xs.sort((a,b)=>(a.esc.guia||"").localeCompare(b.esc.guia||""));
-      h+='<div class="card" style="padding:14px 8px 6px;overflow-x:auto"><h3 style="padding:0 10px;margin-bottom:8px">'+esc(nome.startsWith("⚠")?nome:titulo(nome))+'</h3><table class="opc-tab" style="min-width:720px"><thead><tr><th>Guia / carro</th><th>Pax</th><th>Ponto de apoio</th><th style="min-width:200px">Opcional · guia / ponto</th><th>Situação</th></tr></thead><tbody>'
+      h+='<div class="card" style="padding:14px 8px 6px;overflow-x:auto"><h3 style="padding:0 10px;margin-bottom:8px">'+esc(nome.startsWith("⚠")?nome:titulo(nome))+'</h3><table class="opc-tab" style="min-width:720px"><thead><tr><th>Guia / carro</th><th>Pax</th><th>Ponto de apoio</th><th style="min-width:230px">Opcional · guia / ponto</th><th>Situação</th></tr></thead><tbody>'
         +xs.map(x=>{ const s=ST[x.st]; const quando=(i)=>i?new Date(i.em).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
           return '<tr><td><b>'+esc(titulo(x.esc.guia||"Sem guia"))+'</b>'+(x.reg&&x.reg.avulso?' <span class="chip" style="cursor:default;padding:2px 8px">avulso</span>':'')+'<div style="font-size:.76rem;color:var(--muted)">'+esc(titulo(x.esc.motorista||""))+(x.esc.veiculo?' · '+esc(String(x.esc.veiculo).toUpperCase()):'')+(x.esc.escala&&!/^avulso/.test(x.esc.escala)?' · RO '+esc(x.esc.escala):'')+'</div></td>'
             +'<td>'+(x.esc.pax||"—")+'</td><td>'+opcIcone(x.ponto.tipo)+' '+esc(x.ponto.nome)+'</td><td>'+x.ops.map(cel).join("")
@@ -4400,10 +4407,11 @@
   async function opcCsv(){
     const ini=document.getElementById("opcIni").value, fim=document.getElementById("opcFim").value;
     try{ const j=await chamarOpc("periodo",{inicio:ini,fim});
-      const L=[["Data","Passeio","Escala (RO)","Guia","Motorista","Veículo","Pax da escala","Ponto de apoio","Opcional","Guia informou","Ponto informou","Diferença (ponto − guia)"]];
+      const L=[["Data","Passeio","Escala (RO)","Guia","Motorista","Veículo","Pax da escala","Ponto de apoio","Opcional","Guia informou (pax)","Ponto informou","Unidade do ponto","Pax estimado (valor ÷ preço)","Diferença em pax (ponto − guia)"]];
       j.registros.sort((a,b)=>a.data.localeCompare(b.data)||String(a.servico).localeCompare(String(b.servico))).forEach(r=>{ const p=j.pontos.find(x=>x.id===r.pontoId)||{opcionais:[]};
         p.opcionais.forEach(o=>{ const g=r.guiaInfo?(r.guiaInfo.itens||{})[o.id]:"", q=r.pontoInfo?(r.pontoInfo.itens||{})[o.id]:"";
-          L.push([dataBR(r.data),nomePasseio(r.servico),/^avulso/.test(r.escala)?"avulso":r.escala,titulo(r.guia||""),titulo(r.motorista||""),r.veiculo||"",r.paxEscala||"",r.pontoNome||p.nome,o.nome,g==null?"":g,q==null?"":q,(g!==""&&g!=null&&q!==""&&q!=null)?q-g:""]); }); });
+          const tem=(v)=>v!==""&&v!=null, val=o.tipo==="valor", est=val&&o.preco&&tem(q)?Math.round(q/o.preco):"", cmp=val?est:q;
+          L.push([dataBR(r.data),nomePasseio(r.servico),/^avulso/.test(r.escala)?"avulso":r.escala,titulo(r.guia||""),titulo(r.motorista||""),r.veiculo||"",r.paxEscala||"",r.pontoNome||p.nome,o.nome,tem(g)?g:"",tem(q)?(val?String(q.toFixed(2)).replace(".",","):q):"",val?"R$":"pax",est,(tem(g)&&tem(cmp))?cmp-g:""]); }); });
       const csv="﻿"+L.map(l=>l.map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(";")).join("\n");
       baixarArquivo("opcionais_"+ini+"_"+fim+".csv",new Blob([csv],{type:"text/csv"}));
     }catch(e){ alert(e.message); }
@@ -4415,7 +4423,7 @@
       if(!j.pontos.length){ box.innerHTML='<div class="em-breve"><div class="ic">📍</div><h3>Nenhum ponto de apoio ainda</h3><p>Cadastre restaurantes, buggys, mergulho… Cada um ganha um link para informar quantos pax de cada guia foram atendidos.</p><button class="btn" style="margin-top:14px" onclick="opcFormPonto()">＋ Novo ponto de apoio</button></div>'; return; }
       box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">'+j.pontos.map(p=>'<div class="card" style="margin:0;'+(p.ativo?'':'opacity:.55')+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-size:1.4rem">'+opcIcone(p.tipo)+'</div><b style="font-size:1rem;color:var(--tinta)">'+esc(p.nome)+'</b>'+(p.ativo?'':' <span class="chip" style="cursor:default">desativado</span>')+'</div><button class="btn sec mini" onclick="opcFormPonto(\''+p.id+'\')">Editar</button></div>'
         +'<div style="font-size:.8rem;color:var(--muted);margin-top:8px">Passeios: <b style="color:var(--texto)">'+esc((p.passeios||[]).join(", "))+'</b></div>'
-        +'<div style="font-size:.8rem;color:var(--muted);margin-top:4px">Informa: <b style="color:var(--texto)">'+esc((p.opcionais||[]).map(o=>o.nome).join(", "))+'</b></div>'
+        +'<div style="font-size:.8rem;color:var(--muted);margin-top:4px">Informa: <b style="color:var(--texto)">'+esc((p.opcionais||[]).map(o=>o.nome+(o.tipo==="valor"?" (R$"+(o.preco?" · "+brlD(o.preco)+"/pessoa":"")+")":" (pax)")).join(", "))+'</b></div>'
         +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn mini" onclick="opcCopiar(\''+p.id+'\')">Copiar link</button>'
         +(p.whatsapp?'<a class="btn sec mini" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+esc(p.whatsapp.length<=11?"55"+p.whatsapp:p.whatsapp)+'?text='+encodeURIComponent("Olá! Este é o link da Luck Receptivo para informar quantos pax de cada guia foram atendidos aí ("+p.nome+"):\n"+opcLink(p.chave))+'">Enviar no WhatsApp</a>':'')
         +'<button class="btn sec mini" title="O link antigo para de funcionar" onclick="opcNovaChave(\''+p.id+'\')">Gerar link novo</button></div></div>').join("")+'</div>'
@@ -4440,8 +4448,11 @@
       +'<div class="campo"><label>Nome</label><input id="opN" '+inp+' value="'+esc(p.nome)+'" placeholder="ex.: Restaurante Frutos do Mar"></div>'
       +'<div class="campo"><label>Tipo</label><select id="opT" '+inp+'>'+OPC_TIPOS.map(([v,t])=>'<option value="'+v+'"'+(p.tipo===v?' selected':'')+'>'+t+'</option>').join("")+'</select></div>'
       +'<div class="campo"><label>Em quais passeios atende (palavras do nome do passeio no Phoenix, separadas por vírgula)</label><input id="opP" '+inp+' value="'+esc((p.passeios||[]).join(", "))+'" placeholder="ex.: MARAGOGI, CARNEIROS"></div>'
-      +'<div class="campo"><label>O que ele informa (um item por opcional)</label>'+p.opcionais.map((o,k)=>'<div style="display:flex;gap:6px;margin-bottom:6px"><input '+inp+' value="'+esc(o.nome)+'" oninput="OPC.form.opcionais['+k+'].nome=this.value" placeholder="ex.: Almoço"><button class="btn danger mini" onclick="OPC.form.opcionais.splice('+k+',1);opcFormLer();opcFormDesenhar()">✕</button></div>').join("")
-      +'<button class="btn sec mini" onclick="opcFormLer();OPC.form.opcionais.push({nome:\'\'});opcFormDesenhar()">＋ Item</button></div>'
+      +'<div class="campo"><label>O que ele informa (um item por opcional)</label>'+p.opcionais.map((o,k)=>'<div style="border:1px solid var(--linha);border-radius:10px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px"><input '+inp+' value="'+esc(o.nome)+'" oninput="OPC.form.opcionais['+k+'].nome=this.value" placeholder="ex.: Almoço"><button class="btn danger mini" onclick="opcFormLer();OPC.form.opcionais.splice('+k+',1);opcFormDesenhar()">✕</button></div>'
+        +'<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><select style="padding:7px 9px;border:1.5px solid var(--linha);border-radius:9px;font:inherit" onchange="opcFormLer();OPC.form.opcionais['+k+'].tipo=this.value;opcFormDesenhar()"><option value="qtd"'+(o.tipo!=="valor"?' selected':'')+'>Ponto informa quantidade de pax</option><option value="valor"'+(o.tipo==="valor"?' selected':'')+'>Ponto informa valor total (R$)</option></select>'
+        +(o.tipo==="valor"?'<span style="font-size:.78rem;color:var(--muted)">Preço por pessoa R$</span><input style="width:90px;padding:7px 9px;border:1.5px solid var(--linha);border-radius:9px;font:inherit" inputmode="decimal" value="'+(o.preco!=null?esc(String(o.preco).replace(".",",")):"")+'" placeholder="opcional" oninput="OPC.form.opcionais['+k+'].preco=this.value">':'')+'</div>'
+        +(o.tipo==="valor"?'<div style="font-size:.72rem;color:var(--muted);margin-top:4px">Com o preço por pessoa, o sistema calcula quantos pax o valor representa e confere com o guia. Sem preço, só mostra o valor e o R$ por pax.</div>':'')+'</div>').join("")
+      +'<button class="btn sec mini" onclick="opcFormLer();OPC.form.opcionais.push({nome:\'\',tipo:\'qtd\'});opcFormDesenhar()">＋ Item</button></div>'
       +'<div class="campo"><label>WhatsApp do responsável (para enviar o link)</label><input id="opW" '+inp+' value="'+esc(p.whatsapp||"")+'" placeholder="ex.: 81999998888"></div>'
       +'<label style="display:flex;gap:8px;align-items:center;font-size:.85rem;margin:6px 0 14px"><input type="checkbox" id="opA" '+(p.ativo!==false?'checked':'')+'> Ativo (link funcionando)</label>'
       +'<div id="opErro" style="color:var(--alerta);font-size:.84rem;margin-bottom:8px"></div>'
