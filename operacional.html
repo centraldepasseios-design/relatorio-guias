@@ -1698,10 +1698,20 @@
         ${modo==="guias"?'<span style="width:12px"></span>'+chips("tipo",[["todos","Todos os serviços"],["trf","IN / OUT / Transfer"],["tour","Passeios"]],ESC.tipo):""}
       </div>
       <div id="escConteudo"></div>`;
-    carregarEscala(false);
+    carregarEscala(false); escAutoLigar();
+  }
+  // o Supabase atualiza de 5 em 5 min: a tela relê sozinha a cada 5 min enquanto está aberta (sem piscar)
+  function escAutoLigar(){
+    clearInterval(ESC.timer);
+    ESC.timer=setInterval(()=>{
+      if(!document.getElementById("escConteudo")){ clearInterval(ESC.timer); return; }
+      const a=document.activeElement;
+      if(document.hidden||(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))||document.querySelector("#envFundo,#supaFundo,#espFundo")) return;
+      carregarEscala(true,true);
+    },5*60e3);
   }
   function escFiltro(g,v){ ESC[g]=v; renderEscala(document.getElementById("mainConteudo"),ESC.modo); }
-  async function carregarEscala(forcar){
+  async function carregarEscala(forcar,silencioso){
     const data=ESC.data, info=document.getElementById("escInfo"), box=document.getElementById("escConteudo");
     if(!box) return;
     // escala da noite: lê também o dia seguinte (madrugada)
@@ -1713,20 +1723,21 @@
       }
     }
     if(!forcar && ESC.cache[data]){ desenharEscala(); return; }
-    box.innerHTML='<div class="card" style="color:var(--muted)">'+(forcar?'Lendo a escala no Phoenix, um momento...':'Carregando a escala...')+'</div>'; info.textContent="";
+    if(!silencioso){ box.innerHTML='<div class="card" style="color:var(--muted)">'+(forcar?'Lendo a escala, um momento...':'Carregando a escala...')+'</div>'; info.textContent=""; }
     try{
       const r=await fetch(API_ESCALA,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data, token:USUARIO.token, forcar:!!forcar})});
       const j=await r.json(); if(sessaoExpirou(j)) return;
-      if(!j.ok){ box.innerHTML='<div class="card" style="color:var(--alerta)">'+esc(j.erro||"Erro ao ler a escala.")+'</div>'; return; }
+      if(!j.ok){ if(!silencioso) box.innerHTML='<div class="card" style="color:var(--alerta)">'+esc(j.erro||"Erro ao ler a escala.")+'</div>'; return; }
+      if(silencioso){ const y=window.scrollY; ESC.cache[data]={linhas:j.linhas, hora:j.guardadaEm?new Date(j.guardadaEm):new Date(), guardada:!!j.guardadaEm}; if(ESC.data===data){ desenharEscala(); window.scrollTo(0,y); } return; }
       ESC.cache[data]={linhas:j.linhas, hora:j.guardadaEm?new Date(j.guardadaEm):new Date(), guardada:!!j.guardadaEm};
       if(ESC.data===data) desenharEscala();
-    }catch(e){ box.innerHTML='<div class="card" style="color:var(--alerta)">Erro de conexão. Tente de novo.</div>'; }
+    }catch(e){ if(!silencioso) box.innerHTML='<div class="card" style="color:var(--alerta)">Erro de conexão. Tente de novo.</div>'; }
   }
   function desenharEscala(){
     const box=document.getElementById("escConteudo"), info=document.getElementById("escInfo");
     const c=ESC.cache[ESC.data]; if(!box||!c) return;
     if(envPrecisaCarregar(ESC.data)){ envCarregar(ESC.data).then(desenharEscala); }
-    info.textContent=(c.guardada?"Escala guardada às ":"Lido do Phoenix às ")+c.hora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+(c.guardada?" · para ver mudanças de agora, clique em Atualizar do Phoenix":"");
+    info.textContent=(c.guardada?"Escala guardada às ":"Atualizado às ")+c.hora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · atualiza sozinho a cada 5 min (o Supabase espelha o Phoenix de 5 em 5 min)";
     // escala dos guias: todas as saídas juntas (o guia vê o dia inteiro dele); o filtro de saída fica só nos passeios
     let L=ESC.modo==="guias"?linhasTurno():c.linhas.filter(l=>ESC.regiao==="todas"||regiaoServ(l.servico)===ESC.regiao);
     box.innerHTML = ESC.modo==="guias" ? htmlGuias(L) : htmlPasseios(L);
