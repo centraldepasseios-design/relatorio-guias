@@ -1719,7 +1719,7 @@
       const prox=somaDia(data,1);
       if(forcar||!ESC.cache[prox]){
         try{ const r=await fetch(API_ESCALA,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:prox, token:USUARIO.token})});
-          const j=await r.json(); if(sessaoExpirou(j)) return; if(j.ok) ESC.cache[prox]={linhas:j.linhas, hora:new Date()}; }catch(e){}
+          const j=await r.json(); if(sessaoExpirou(j)) return; if(j.ok) ESC.cache[prox]={linhas:escNormalizar(j.linhas), hora:new Date()}; }catch(e){}
       }
     }
     if(!forcar && ESC.cache[data]){ desenharEscala(); return; }
@@ -1728,8 +1728,11 @@
       const r=await fetch(API_ESCALA,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data, token:USUARIO.token, forcar:!!forcar})});
       const j=await r.json(); if(sessaoExpirou(j)) return;
       if(!j.ok){ if(!silencioso) box.innerHTML='<div class="card" style="color:var(--alerta)">'+esc(j.erro||"Erro ao ler a escala.")+'</div>'; return; }
-      if(silencioso){ const y=window.scrollY; ESC.cache[data]={linhas:j.linhas, hora:j.guardadaEm?new Date(j.guardadaEm):new Date(), guardada:!!j.guardadaEm}; if(ESC.data===data){ desenharEscala(); window.scrollTo(0,y); } return; }
-      ESC.cache[data]={linhas:j.linhas, hora:j.guardadaEm?new Date(j.guardadaEm):new Date(), guardada:!!j.guardadaEm};
+      // durante a carga da TI o Supabase pode vir vazio por alguns instantes: na atualização automática, não troca uma escala cheia por uma vazia
+      if(silencioso){ const antes=((ESC.cache[data]||{}).linhas||[]).filter(l=>l.guia).length, agora=(j.linhas||[]).filter(l=>l.guia).length;
+        if(antes>3&&agora<antes/3){ console.log("[escala] leitura veio quase vazia ("+agora+" de "+antes+"); mantém a anterior"); return; } }
+      if(silencioso){ const y=window.scrollY; ESC.cache[data]={linhas:escNormalizar(j.linhas), hora:j.guardadaEm?new Date(j.guardadaEm):new Date(), guardada:!!j.guardadaEm}; if(ESC.data===data){ desenharEscala(); window.scrollTo(0,y); } return; }
+      ESC.cache[data]={linhas:escNormalizar(j.linhas), hora:j.guardadaEm?new Date(j.guardadaEm):new Date(), guardada:!!j.guardadaEm};
       if(ESC.data===data) desenharEscala();
     }catch(e){ if(!silencioso) box.innerHTML='<div class="card" style="color:var(--alerta)">Erro de conexão. Tente de novo.</div>'; }
   }
@@ -1740,7 +1743,13 @@
     info.textContent=(c.guardada?"Escala guardada às ":"Atualizado às ")+c.hora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · atualiza sozinho a cada 5 min (o Supabase espelha o Phoenix de 5 em 5 min)";
     // escala dos guias: todas as saídas juntas (o guia vê o dia inteiro dele); o filtro de saída fica só nos passeios
     let L=ESC.modo==="guias"?linhasTurno():c.linhas.filter(l=>ESC.regiao==="todas"||regiaoServ(l.servico)===ESC.regiao);
-    box.innerHTML = ESC.modo==="guias" ? htmlGuias(L) : htmlPasseios(L);
+    try{ box.innerHTML = ESC.modo==="guias" ? htmlGuias(L) : htmlPasseios(L); }
+    catch(e){ console.error("[escala] desenhar", e); box.innerHTML='<div class="card" style="color:var(--alerta)">Não consegui montar a lista: '+esc(e.message)+'. Mande um print desta mensagem.</div>'; }
+  }
+  // as linhas podem vir com campo vazio (null) ou número: deixa tudo como texto para a tela não quebrar
+  function escNormalizar(ls){
+    const T=["servico","guia","motorista","veiculo","inicio","fim","apresentacao","tipo","escala","placa","voo","apresentacaoLocal"];
+    return (ls||[]).map(l=>{ const x={...l}; for(const k of T) if(x[k]!=null&&typeof x[k]!=="string") x[k]=String(x[k]); if(x.servico==null) x.servico=""; return x; });
   }
   const TIPO_TXT={IN:"IN",OUT:"OUT",TRANSFER:"TRF",TOUR:"Passeio"};
   const horaTxt=(h)=>(!h||h==="00:00")?"—":h;
@@ -1783,7 +1792,8 @@
     const b=ESC.busca.trim().toUpperCase(); if(b) L=L.filter(l=>l.guia.toUpperCase().includes(b));
     const por={}; for(const l of L){ const k=l.guia.toUpperCase(); (por[k]=por[k]||{nome:l.guia,itens:[]}).itens.push(l); }
     const guias=Object.values(por);
-    if(!guias.length) return '<div class="em-breve"><div class="ic">🧭</div><h3>Nenhum guia escalado</h3><p>Nada encontrado para esse dia e filtros.</p></div>';
+    if(!guias.length){ ESC.guiasTela=[]; const rs0=document.getElementById("escResumo"); if(rs0) rs0.innerHTML=""; const tp0=document.getElementById("escEnviarTopo"); if(tp0) tp0.innerHTML="";
+      return '<div class="em-breve"><div class="ic">🧭</div><h3>Nenhum guia escalado</h3><p>Nada encontrado para esse dia e filtros.'+(b?'':' Se o Phoenix tem escala, clique em Atualizar do Phoenix (a TI pode estar recarregando o Supabase).')+'</p></div>'; }
     // hora que aparece na tela (apresentação; senão o início) e a chave de ordem, separadas:
     // a véspera (madrugada) vem primeiro, mas na tela aparece só o horário
     const hrTela=(l)=>String(l.apresentacao||((l.inicio&&l.inicio!=="00:00")?l.inicio:"99:99")).replace(/\s*\(dia anterior\)/i,"");
